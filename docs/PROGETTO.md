@@ -40,7 +40,7 @@ I dati cifrati passano tra i siti come `sly_data`, il contesto privato previsto 
 
 ## Agenti
 **Sottovoce**
-- `sottovoce_guide` (front agent): capisce la richiesta, contatta le farmacie, spiega i risultati. Conosce solo "medicina 1", "medicina 2".
+- `sottovoce_guide` (front agent): capisce la richiesta, contatta le farmacie, spiega i risultati. Conosce solo "item 1", "item 2".
 - `reservation_desk`: l'unico che può passare la prenotazione cifrata a una farmacia.
 
 **Ogni farmacia**
@@ -60,18 +60,21 @@ I dati cifrati passano tra i siti come `sly_data`, il contesto privato previsto 
 ## Flusso
 Il runtime permette una chiamata per farmacia a messaggio, 4 in totale.
 1. Il paziente sceglie la medicina nel riquadro e scrive "Who has it near me?". Gli agenti chiedono alle farmacie (una carta di consenso ciascuna, sotto i 140 caratteri) e la pagina apre le risposte.
-2. "Reserve it at Old Mill." Si apre la finestra di Old Mill, che decifra il nome, lo mostra e chiede conferma. Torna un codice.
+2. "Reserve it at Old Mill." Si apre la finestra di Old Mill, che decifra il nome, lo mostra e chiede conferma. Il codice torna solo sulla pagina: l'AI sa soltanto entro quando ritirare. Una prenotazione dura 2 ore di apertura.
 
-**Guardia della chat:** se il paziente scrive nella chat il nome di una medicina del catalogo, la pagina ferma il messaggio prima dell'invio e propone il riquadro privato. È codice, non un'istruzione al modello.
+**Guardia della chat:** se il paziente scrive nella chat il nome di una medicina del catalogo, la pagina ferma il messaggio prima dell'invio e propone il riquadro privato. È codice, non un'istruzione al modello. Un secondo controllo, prima dell'invio, ferma qualunque richiesta al modello che contenga un nome del catalogo.
 
-**"What the AI read":** un pannello mostra per intero ogni richiesta mandata al modello e conta quante volte contiene il nome della medicina.
+**"What the AI read":** un pannello mostra per intero ogni richiesta mandata al modello e conta quante volte contiene il nome di una medicina.
 
 ## Limiti da dichiarare
 - Farmacie, scorte e prenotazioni sono inventate.
 - Niente consigli medici. Ricetta, dosi e sostituzioni restano al farmacista e al medico.
 - La farmacia vede l'indirizzo IP e l'ora di chi chiede, come qualunque sito.
 - Chi insiste può sondare le scorte poche voci alla volta: il limite di 8 punti e quello di frequenza lo rallentano, non lo rendono impossibile.
-- La guardia della chat riconosce i nomi del catalogo e piccoli errori di battitura, non ogni descrizione possibile.
+- Con catalogo corto come il nostro, il limite non basta: si legge in una volta.
+- L'AI vede chi ha la "item 1". Chi conosce anche le scorte di tutte le farmacie può restringere il campo: a scaffali pieni ogni schema di risposte vale per almeno 3 medicine.
+- La guardia della chat riconosce i nomi del catalogo e piccoli errori di battitura, non marchi, altri alfabeti, abbreviazioni come "amoxi" o descrizioni.
+- Ricaricare la pagina o cambiare la chiave svuota la lista e dimentica i codici: niente viene salvato.
 - Il protocollo segue uno schema noto, ma il nostro codice non ha avuto una revisione esterna.
 
 ## Demo (video sotto i 2 minuti)

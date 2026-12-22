@@ -14,7 +14,23 @@ patient and one per pharmacy, whose agents work together in the patient's browse
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
 The pharmacies, their stock and the reservations are invented. Sottovoce gives no medical advice.
 
-Status: the encrypted search and the pharmacy server work and are tested. The sites are not built yet.
+Status: the four sites work together on one computer, tested with a scripted model. They are not
+online yet, and no real model has been tried.
+
+## How it works
+
+1. You pick medicines in a private panel. The page turns each one into a point on a curve and
+   multiplies it by a secret it uses once.
+2. The assistant asks each pharmacy, after you agree. The sealed points travel as `sly_data`,
+   the private context of the agent protocol, which no model receives.
+3. The pharmacy's server multiplies your points, and its own stock, by its own secret. It cannot
+   tell what you asked for.
+4. Your page compares the two and shows who has "item 1".
+5. To reserve, the page seals the name to one pharmacy. You check it in that pharmacy's own window.
+
+The page also logs every request its agents send to the AI, exactly as sent, and refuses to send
+one that contains a name from the catalogue. What the design does not protect is listed under
+"Limits" on the Sottovoce page.
 
 ## Setup
 
@@ -23,11 +39,21 @@ packages to install.
 
 ```shell
 npm run setup        # Claude Code settings, official kit, git, checks
+npm run dev          # the four sites: open http://127.0.0.1:8080
 npm run test         # tests, no key needed
-npm run demo         # the official linked example: http://127.0.0.1:8080 and http://localhost:8081
+npm run check        # build, tests, and the challenge's conformance check (takes minutes)
 ```
 
-`npm run dev`, `build` and `check` work on our own sites once they exist.
+The assistant needs an API key from an AI provider. Type it in the page: it stays in your browser.
+Tests and checks use a scripted model instead.
+
+## Layout
+
+- `sites/`: what each origin serves. `sites/sottovoce` is the patient's page.
+- `kit/`: the encrypted search, the pharmacy server and the pharmacy's agent.
+  [`kit/README.md`](kit/README.md) shows how to add a pharmacy.
+- `servers/`: each pharmacy's private stock and its Cloudflare entry.
+- `tests/`: the sites' tests, kept out of the served folders.
 
 ## Credits
 

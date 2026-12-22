@@ -23,10 +23,14 @@ Italian; write code, comments, site text, README and submission text in English.
 - `npm run check`: everything, including the judges' conformance check (takes minutes; stop `dev` first)
 
 ## Layout
-- `kit/`: what any pharmacy can reuse. `kit/sealed-search.js` is the encrypted search; tests in `kit/tests/`.
+- `kit/`: what any pharmacy can reuse, explained in `kit/README.md`. `kit/sealed-search.js` is the encrypted search; tests in `kit/tests/`.
+- `kit/pharmacy-site/`: the pharmacies' agent, actions, chat and reservation window. The build copies it into
+  each pharmacy, where only `shop.js`, `index.html`, `styles.css`, `favicon.svg` and `fonts/` are the site's own.
+  It also copies `runtime/` and, for Sottovoce, `kit/`. `kit/copies.json` lists the copies: commit it.
 - `kit/pharmacy-server.js`: each pharmacy's `/api/`. `kit/catalogue.js`: the medicines, shared by all sites.
 - `servers/<pharmacy>/`: private stock and Cloudflare entry. Never copy these into `sites/`.
 - `sites/`: one folder per site, each deployed on its own origin.
+- `tests/`: the sites' tests. Never in `sites/`, where they would be served.
 - `claude-config/`: source of `.claude/settings.json` and commands, copied once by `npm run setup`.
 - `sites.json`: which sites the scripts use, with ports and network names.
 - `.claude/skills/agentify-website/`: the official skill. Use it to agentify a site and for all linking work.
@@ -35,7 +39,7 @@ Italian; write code, comments, site text, README and submission text in English.
 ## Rules
 - Plain HTML, CSS and JavaScript modules. No framework, bundler or npm dependency unless the user agrees.
 - Never edit by hand: `runtime/`, `*.network.json`, `agent-mcp.json`, `.well-known/`,
-  `bridge/action-bridge.html`, `bridge/agent-manifest.json`. Change the source and run `npm run build`.
+  `bridge/action-bridge.html`, `bridge/agent-manifest.json`, and any copy of a kit file. Change the source and run `npm run build`.
 - **The medicine name never reaches a model.** Not in tool results, errors, instructions, chat history
   or consent cards. Agents say "item 1". Private values travel only as `sly_data`.
 - Stock and private keys stay on each pharmacy's server, never in a file the browser loads.
