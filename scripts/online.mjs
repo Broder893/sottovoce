@@ -45,7 +45,13 @@ function headersFor(site) {
     }),
   };
   return {
-    "/*": { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin" },
+    "/*": {
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      // On workers.dev the four sites are one "site" to a browser. This asks it to run each in its
+      // own process, so a pharmacy's frame cannot freeze the patient's page.
+      "Origin-Agent-Cluster": "?1",
+    },
     ...Object.fromEntries(["agent-manifest.json", `${site.network}.network.json`, "links.json", "agent-mcp.json", ".well-known/*"].map((path) => [`/${path}`, PUBLIC])),
     "/runtime/sandbox-worker.js": { "Content-Security-Policy": "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'" },
     // Other sites load the bridge in a frame, so it has no frame-ancestors.
@@ -101,6 +107,7 @@ if ((await runNode([join(ROOT, "scripts/build.mjs"), "--check"], { stdio: "ignor
   console.error("The sites are not up to date. Run: npm run build");
   process.exit(1);
 }
+sites.forEach(addressOf); // stops on a wrong account name, before dist/ goes
 rmSync(DIST, { recursive: true, force: true });
 const left = sites.flatMap(prepare);
 if (left.length > 0) {

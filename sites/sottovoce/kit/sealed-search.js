@@ -100,8 +100,8 @@ function shuffled(list) {
   return list;
 }
 
-const sealItems = (shop, items, secret) =>
-  Promise.all(items.map(async (item) => toBase64(await multiply(await hashToPoint(shop, item), secret))));
+const sealItems = (shop, items, secret, pointOf = hashToPoint) =>
+  Promise.all(items.map(async (item) => toBase64(await multiply(await pointOf(shop, item), secret))));
 
 function readPoints(list, size) {
   if (!Array.isArray(list) || list.length !== size || new Set(list).size !== size) throw new TypeError("Bad sealed data.");
@@ -124,6 +124,14 @@ export async function sealSearch(items, shop) {
   return { request: { v: VERSION, points: await sealItems(shop, order, secret) }, state: { shop, secret, order } };
 }
 
+/** hashToPoint for the listed items, which stay the same. Its time depends on the item. */
+const listedPoints = new Map();
+function listedPoint(shop, item) {
+  const key = JSON.stringify([shop, item]);
+  if (!listedPoints.has(key)) listedPoints.set(key, hashToPoint(shop, item));
+  return listedPoints.get(key);
+}
+
 /** A point like a sealed item's, that matches nothing. Much cheaper than sealing a random item. */
 const decoy = async () => toBase64(await multiply(BASE_POINT, await newSecret()));
 
@@ -135,7 +143,7 @@ export async function answerSearch(request, stock, shop) {
   const secret = await newSecret();
   const twice = await Promise.all(asked.map(async (point) => toBase64(await multiply(point, secret))));
   const decoys = await Promise.all(Array.from({ length: STOCK_SIZE - items.length }, decoy));
-  return { v: VERSION, twice, listed: shuffled([...(await sealItems(shop, items, secret)), ...decoys]) };
+  return { v: VERSION, twice, listed: shuffled([...(await sealItems(shop, items, secret, listedPoint)), ...decoys]) };
 }
 
 /** Patient's page: return the items of this search that the shop listed. */

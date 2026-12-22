@@ -1,4 +1,5 @@
-// Invented. Server only: never copy this into sites/, where any visitor could read it.
+// Invented, so it can be in a public repository. A real stock list is for the server only.
+// Never copy this into sites/, which browsers read.
 // `now` counts packs on the shelf. `tomorrow` means the pharmacy can order one for tomorrow.
 //
 // The AI sees which pharmacies have "item 1". So that this does not give the medicine away, every

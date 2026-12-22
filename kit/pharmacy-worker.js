@@ -1,5 +1,6 @@
 // Run a pharmacy on Cloudflare: static files from the ASSETS binding, /api/ from one Durable
-// Object (binding COUNTER), whose storage keeps the key pair and the reservations.
+// Object (binding COUNTER), whose storage keeps the key pair, the reservations and, for 10
+// minutes, how often each visitor asked.
 import { PharmacyServer } from "./pharmacy-server.js";
 
 /** Make the Durable Object class for one pharmacy. */
@@ -11,6 +12,10 @@ export const counterFor = (shop, stock) =>
 
     fetch(request) {
       return this.server.handle(request, request.headers.get("CF-Connecting-IP") ?? "unknown");
+    }
+
+    alarm() {
+      return this.server.forgetVisitors();
     }
   };
 

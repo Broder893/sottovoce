@@ -12,7 +12,7 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const HERE = "https://old-mill.example";
 const memory = () => {
   const map = new Map();
-  return { map, get: async (k) => structuredClone(map.get(k)), put: async (k, v) => void map.set(k, structuredClone(v)) };
+  return { map, get: async (k) => structuredClone(map.get(k)), put: async (k, v) => void map.set(k, structuredClone(v)), delete: async (k) => map.delete(k) };
 };
 const STOCK = [{ id: "methylphenidate-18", now: 1, tomorrow: true }, { id: "semaglutide-1", now: 1, tomorrow: false }];
 const DAY = [["09:00", "17:00"]];
@@ -143,6 +143,32 @@ test("one visitor is slowed down, others are not", async () => {
   assert.equal((await shop.post("/api/answer", "{}", { client: "b" })).status, 400);
   shop.clock.time += 600_000;
   assert.equal((await shop.post("/api/answer", "{}")).status, 400);
+});
+
+test("the limit survives a restart, and one IPv6 connection is one visitor", async () => {
+  const storage = memory();
+  const ask = (client) => open({ storage }).post("/api/answer", "{}", { client }); // a new server each time
+  for (let i = 0; i < 12; i += 1) assert.equal((await ask(`2001:db8:0:7::${i}`)).status, 400);
+  assert.equal((await ask("2001:DB8::7:1:2:3:4")).status, 429, "the same /64, written another way");
+  assert.equal((await ask("2001:db8:0:8::1")).status, 400);
+  for (let i = 0; i < 12; i += 1) assert.equal((await ask("::ffff:203.0.113.7")).status, 400);
+  assert.equal((await ask("203.0.113.7")).status, 429);
+  assert.equal((await ask("::ffff:203.0.113.8")).status, 400);
+});
+
+test("no address is stored, and the counts go after 10 minutes", async () => {
+  const alarms = [];
+  const storage = { ...memory(), setAlarm: async (time) => void alarms.push(time) };
+  const shop = open({ storage });
+  for (let i = 0; i < 3; i += 1) await shop.post("/api/answer", "{}", { client: "203.0.113.7" });
+  assert.ok(storage.map.has("visitors"));
+  assert.doesNotMatch(JSON.stringify([...storage.map]), /203\.0/);
+  assert.deepEqual(alarms, [shop.clock.time + 600_000]);
+  await shop.server.forgetVisitors();
+  assert.ok(storage.map.has("visitors"), "not before its time");
+  [shop.clock.time] = alarms;
+  await shop.server.forgetVisitors();
+  assert.equal(storage.map.has("visitors"), false);
 });
 
 test("the key survives a restart, and only the public half leaves", async () => {

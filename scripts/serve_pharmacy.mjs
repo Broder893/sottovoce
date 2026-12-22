@@ -16,7 +16,7 @@ const { values, positionals: [folder, stockFile] } = parseArgs({
 });
 const { SHOP, STOCK } = await import(pathToFileURL(resolve(stockFile)));
 const memory = new Map(); // a restart forgets the reservations and makes a new key
-const storage = { get: async (key) => structuredClone(memory.get(key)), put: async (key, value) => void memory.set(key, structuredClone(value)) };
+const storage = { get: async (key) => structuredClone(memory.get(key)), put: async (key, value) => void memory.set(key, structuredClone(value)), delete: async (key) => memory.delete(key) };
 const pharmacy = new PharmacyServer({ shop: SHOP, stock: STOCK, storage });
 
 /** Start the official server on a free port, in a thread that ends with this process. */

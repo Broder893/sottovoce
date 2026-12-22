@@ -5,7 +5,7 @@ Ogni sito diventa un Cloudflare Worker con il proprio indirizzo HTTPS. Le farmac
 ## Una volta sola
 1. Crea un account gratuito su https://dash.cloudflare.com.
 2. In **Workers & Pages** scegli il nome del tuo sottodominio `workers.dev`. È pubblico e compare in ogni indirizzo: evita il tuo nome. Proposta: `marlhaven`, la città inventata delle farmacie.
-3. Scrivi quel nome in `sites.json`, alla voce `"account"`.
+3. Scrivi quel nome in `sites.json`, alla voce `"account"`: solo il nome, senza `.workers.dev`.
 4. Nel terminale, dalla cartella del progetto: `npx wrangler login`. Si apre il browser: accetta. Nessuna chiave va copiata nel progetto.
 
 Gli indirizzi saranno, con `marlhaven`:
@@ -29,11 +29,12 @@ Wrangler è lo strumento ufficiale di Cloudflare. `npx` lo scarica quando serve;
 ## Dopo la prima pubblicazione
 - [ ] `npm run check -- --online` passa, senza più l'avviso HTTPS.
 - [ ] Una ricerca e una prenotazione vere, con la tua chiave, dal computer e dal telefono.
-- [ ] Limite di CPU: fai 10 ricerche di fila. Se una farmacia non risponde, guarda in **Workers & Pages > farmacia > Metrics** se compare "Exceeded CPU". Il piano gratuito dà 10 ms per richiesta. Una risposta ne usa 4-6, misurati con il motore di Cloudflare su un server; quelli veri possono essere più lenti. Se non basta, il piano a pagamento toglie il problema per circa 5 $ al mese.
+- [ ] Limite di CPU: fai 10 ricerche di fila. Se una farmacia non risponde, guarda in **Workers & Pages > farmacia > Metrics** se compare "Exceeded CPU". Il piano gratuito dà 10 ms per richiesta. Una risposta ne usa 3-7, misurati con il motore di Cloudflare su un server; la prima dopo una pausa arriva a 8-13, e i server veri possono essere diversi. Prova quindi anche una ricerca dopo qualche minuto di pausa. Se non basta, il piano a pagamento toglie il problema per circa 5 $ al mese.
 
 ## Che cosa cambia online
 - Le pagine mandano una Content-Security-Policy: gira solo codice del sito, e nessun altro sito può mettere la pagina in una cornice per rubare un clic su "Allow".
-- I log di Cloudflare per i Worker sono spenti. Cloudflare vede comunque l'indirizzo IP di chi visita.
+- I log di Cloudflare per i Worker sono spenti. Cloudflare vede comunque l'indirizzo IP di chi visita, e conserva le chiavi delle farmacie: la pagina lo dice tra i limiti.
+- Il limite di 12 ricerche in 10 minuti vale per ogni connessione. Il server ricorda solo un codice derivato dall'indirizzo, e lo cancella dopo 10 minuti.
 - Le prenotazioni e la chiave della farmacia restano anche dopo una nuova pubblicazione.
 
 ## Togliere tutto

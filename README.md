@@ -53,7 +53,8 @@ Tests and checks use a scripted model instead.
 - `sites/`: what each origin serves. `sites/sottovoce` is the patient's page.
 - `kit/`: the encrypted search, the pharmacy server and the pharmacy's agent.
   [`kit/README.md`](kit/README.md) shows how to add a pharmacy.
-- `servers/`: each pharmacy's private stock and its Cloudflare entry.
+- `servers/`: each pharmacy's stock and its Cloudflare entry, which browsers never get. The stock is
+  invented, so it is in this repository. A real pharmacy would keep it to itself.
 - `tests/`: the sites' tests, kept out of the served folders.
 
 ## Licence and credits
@@ -63,3 +64,6 @@ are under the SIL Open Font License, with a copy beside each.
 
 `.claude/skills/agentify-website/` and the browser runtime come from
 [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web), Apache License 2.0.
+The runtime's bundle also contains [LangChain.js](https://github.com/langchain-ai/langchainjs),
+[Zod](https://github.com/colinhacks/zod), the [OpenAI client](https://github.com/openai/openai-node)
+and other open source packages, under their own licences.

@@ -36,6 +36,20 @@ function newCode(shop) {
   return `${initials}-${code}`;
 }
 
+/** What counts as one visitor: an IPv4 address, or the /64 that one IPv6 connection gets. */
+function visitorAt(address) {
+  if (!address.includes(":")) return address;
+  if (address.includes(".")) return address.slice(address.lastIndexOf(":") + 1); // IPv4 written as IPv6
+  const [head, tail = ""] = address.toLowerCase().split("::").map((half) => half.split(":").filter(Boolean));
+  const zeros = Array(Math.max(0, 8 - head.length - tail.length)).fill("0");
+  return [...head, ...zeros, ...tail].slice(0, 4).map((group) => parseInt(group, 16).toString(16)).join(":");
+}
+
+async function shortHash(...parts) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(parts)));
+  return btoa(String.fromCharCode(...new Uint8Array(bytes, 0, 12)));
+}
+
 /** Read at most MAX_BODY bytes, whatever Content-Length says. Returns null when longer. */
 async function readBody(request) {
   const chunks = [];
@@ -51,7 +65,8 @@ async function readBody(request) {
 export class PharmacyServer {
   /**
    * `shop` is the public shop.js: its id, hours and time zone.
-   * `storage` needs async get(key) and put(key, value), like a Durable Object's.
+   * `storage` needs async get(key), put(key, value) and delete(key), like a Durable Object's.
+   * When it also has setAlarm(time), call forgetVisitors() at that time.
    * Run one instance per pharmacy: it orders reservations and counts requests.
    */
   constructor({ shop, stock, storage, now = Date.now }) {
@@ -59,8 +74,6 @@ export class PharmacyServer {
     if (!collection("now", now(), shop)) throw new Error(`${shop.shop} never opens, so it cannot hold anything.`);
     Object.assign(this, { shop, stock, storage, now });
     this.queue = Promise.resolve();
-    this.counts = new Map(); // in memory only: addresses are never stored, and go every 10 minutes
-    this.windowEnds = 0;
   }
 
   /** `client` is the visitor's address, used only to limit how often they ask. */
@@ -70,7 +83,7 @@ export class PharmacyServer {
     if (request.method !== "POST") return refuse(405, "Use POST.", { Allow: "POST" });
     // Browsers always send Origin with POST. Another site must go through our bridge and window.
     if (request.headers.get("Origin") !== origin) return refuse(403, "Ask through this pharmacy's own page.");
-    if (this.isOverLimit(pathname, client)) return refuse(429, "Too many requests. Try again in 10 minutes.", { "Retry-After": "600" });
+    if (await this.isOverLimit(pathname, client)) return refuse(429, "Too many requests. Try again in 10 minutes.", { "Retry-After": "600" });
 
     const text = await readBody(request);
     if (text === null) return refuse(413, "The request is too long.");
@@ -90,15 +103,30 @@ export class PharmacyServer {
     }
   }
 
+  /**
+   * The counts are stored, because Cloudflare forgets what is in memory after a few quiet seconds.
+   * They hold salted hashes in place of addresses, and last 10 minutes.
+   */
   isOverLimit(pathname, client) {
-    if (this.now() >= this.windowEnds) {
-      this.counts.clear();
-      this.windowEnds = this.now() + WINDOW_MS;
-    }
-    const key = `${pathname} ${client}`;
-    const count = (this.counts.get(key) ?? 0) + 1;
-    this.counts.set(key, count);
-    return count > LIMITS[pathname];
+    return this.inTurn(async () => {
+      let visitors = await this.storage.get("visitors");
+      if (!visitors || this.now() >= visitors.until) {
+        visitors = { until: this.now() + WINDOW_MS, salt: crypto.randomUUID(), counts: {} };
+        await this.storage.setAlarm?.(visitors.until);
+      }
+      const key = await shortHash(visitors.salt, pathname, visitorAt(client));
+      const count = visitors.counts[key] ?? 0;
+      if (count >= LIMITS[pathname]) return true;
+      visitors.counts[key] = count + 1;
+      await this.storage.put("visitors", visitors);
+      return false;
+    });
+  }
+
+  forgetVisitors() {
+    return this.inTurn(async () => {
+      if ((await this.storage.get("visitors"))?.until <= this.now()) await this.storage.delete("visitors");
+    });
   }
 
   /** Run one at a time, so two patients cannot get the same last pack. */

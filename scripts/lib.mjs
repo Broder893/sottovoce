@@ -35,6 +35,10 @@ export function onlineOrigin(s) {
     console.error('Write your workers.dev name in sites.json, as "account". See docs/ONLINE.md.');
     process.exit(1);
   }
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(account)) {
+    console.error(`"account" in sites.json must be only your workers.dev name, in small letters, such as marlhaven. It is "${account}".`);
+    process.exit(1);
+  }
   return `https://${s.worker}.${account}.workers.dev`;
 }
 /** Where a site is: on this computer, or with --online at its public address. */
