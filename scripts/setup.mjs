@@ -17,7 +17,7 @@ if (!existsSync(join(ROOT, ".git"))) {
     const git = (...args) => execFileSync("git", args, { cwd: ROOT, stdio: "pipe" });
     git("init", "-b", "main");
     git("add", "-A");
-    git("commit", "-m", "Set up the ScrimLink workspace");
+    git("commit", "-m", "Set up the Sottovoce workspace");
     console.log("Git repository started, first commit made.");
   } catch (error) {
     console.log(`Git step not finished: ${String(error.stderr || error.message).trim().split("\n")[0]}`);

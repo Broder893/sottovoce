@@ -5,32 +5,34 @@ Le date sono una proposta: spostale in base agli esami.
 
 ## 0. Preparazione (22-23 dicembre)
 - [x] `npm run setup` finisce con quattro OK (Chrome sostituito da Brave: `CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"`)
-- [ ] `npm run demo`: provati i due siti ufficiali collegati, con una mia chiave
-- [ ] Iscritto su Devpost; chiesto il voucher Otari (primi 100 iscritti)
-- [ ] Riletto e corretto `docs/PROGETTO.md`
+- [x] Tema scelto e fonti verificate
+- [ ] `npm run demo`: provati i siti ufficiali collegati, con una mia chiave
+- [ ] Iscritto su Devpost ("Join hackathon"); chiesto il voucher Otari (primi 100 iscritti)
+- [ ] Riletto `docs/PROGETTO.md`
+- [ ] Parlato con un farmacista (10 minuti)
 
-## 1. I due siti, senza AI (24-28 dicembre)
-- [ ] `sites/lakeside`: profilo, roster, regole, calendario, richiesta scrim a mano
-- [ ] Logica degli orari in moduli separati, con test (fusi, sovrapposizioni, buffer, cambio data)
-- [ ] `sites/kestrels`: stessa logica, dati e aspetto diversi
+## 1. Il cuore: la ricerca cifrata (22-24 dicembre)
+- [x] `kit/sealed-search.js`: ricerca e prenotazione cifrate, con test
+- [x] Prova con il runtime ufficiale su quattro origini e un modello simulato: il modello non vede mai il nome (prenotazione senza la finestra di conferma, che arriva nella fase 3)
 
-## 2. Gli agenti (29 dicembre - 1 gennaio)
-- [ ] `sites/lakeside_agentified` con la skill ufficiale
-- [ ] `sites/kestrels_agentified` con la skill ufficiale
-- [ ] `npm run test` passa
+## 2. I siti (24-29 dicembre)
+- [ ] Server della farmacia: scorte, risposta cifrata, prenotazione, limite di frequenza; stesso codice in locale e su Cloudflare
+- [ ] Pagina di Sottovoce: riquadro privato, risultati, guardia della chat, "What the AI read"
+- [ ] Tre farmacie dallo stesso kit, con aspetto diverso
 
-## 3. Il collegamento (2-4 gennaio)
-- [ ] Letture condivise in entrambe le direzioni
-- [ ] `request_scrim` nella finestra del partner
-- [ ] Provato con modello vero: accetto, rifiuto, nessun orario comune, partner spento
+## 3. Gli agenti (30 dicembre - 3 gennaio)
+- [ ] Rete di Sottovoce e delle farmacie con la skill ufficiale
+- [ ] Prenotazione nella finestra della farmacia
+- [ ] Test automatico: cerca il nome della medicina in tutto ciò che riceve il modello
+- [ ] Provato con un modello vero: trovata, non trovata, rifiuto, farmacia spenta
 - [ ] `npm run check` passa
 
-## 4. Online (5-6 gennaio)
+## 4. Online (4-6 gennaio)
 - [ ] Repo pubblica con licenza e README in inglese
-- [ ] Due siti HTTPS su origini diverse, con il file `_headers`
-- [ ] Sostituiti gli indirizzi locali (tools, link_labels, allowed_peers, callerOrigins)
-- [ ] Controllo ufficiale sui due indirizzi pubblici, senza `--local-site`
-- [ ] Aggiunto alla lista ufficiale dei siti con una pull request (facoltativo)
+- [ ] Siti HTTPS su origini diverse, con le intestazioni giuste
+- [ ] Sostituiti gli indirizzi locali
+- [ ] Controllo ufficiale sugli indirizzi pubblici
+- [ ] Aggiunto alla lista ufficiale con una pull request (facoltativo)
 
 ## 5. Consegna (7-10 gennaio)
 - [ ] Solo correzioni e grafica, niente funzioni nuove

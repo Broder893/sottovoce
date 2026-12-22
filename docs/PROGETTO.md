@@ -1,57 +1,88 @@
-# ScrimLink: il progetto
+# Sottovoce: il progetto
 
-Bozza di partenza: cambiala quando vuoi, Claude Code la usa come riferimento.
+*Find a medicine without telling anyone what you take.*
 
 ## Problema
-Un team che cerca una scrim scrive a decine di altri team su Discord, confronta calendari a mano, sbaglia fuso orario e spesso riceve una cancellazione all'ultimo.
+Quando una medicina manca, il paziente chiama una farmacia dopo l'altra. Ogni volta dice ad alta voce che cosa prende, cioè spesso che malattia ha. E spesso la farmacia non dice che cosa ha in magazzino. Numeri e fonti in `docs/FONTI.md`.
+
+Con gli agenti il problema peggiora: chi scrive "mi serve il farmaco X" in una chat lo dice anche al fornitore del modello e a ogni sito contattato.
 
 ## Idea
-Ogni team ha il **proprio sito** con i **propri agenti**. Dal sito della sua squadra il manager chiede una scrim. I suoi agenti leggono il calendario, chiedono al sito avversario quando è libero, propongono gli orari compatibili e, dopo la conferma, fissano la partita. Nessuna piattaforma centrale in mezzo: è il senso dell'open agentic web.
+Il paziente sceglie la medicina in un riquadro privato della pagina. I suoi agenti chiedono a più farmacie, ognuna con il proprio sito, usando una richiesta cifrata.
+- **L'AI** organizza la ricerca e spiega i risultati, ma non vede mai il nome della medicina.
+- **Le farmacie** sanno che qualcuno ha chiesto, non che cosa.
+- **Il paziente** scopre solo chi ha la sua medicina, non il resto del magazzino.
+- **Solo la farmacia scelta** legge il nome, quando il paziente prenota.
 
-## I due siti (nomi inventati)
-| Sito | Rete | In locale |
-| --- | --- | --- |
-| Lakeside Five | `lakeside_five` | http://127.0.0.1:8080 |
-| Iron Kestrels | `iron_kestrels` | http://localhost:8081 |
+## I siti
+| Sito | Rete | In locale | Ruolo |
+| --- | --- | --- | --- |
+| Sottovoce | `sottovoce` | http://127.0.0.1:8080 | L'aiutante del paziente |
+| Harbour Street Pharmacy | `harbour_street` | http://localhost:8081 | Farmacia inventata |
+| Old Mill Chemist | `old_mill` | http://localhost:8082 | Farmacia inventata |
+| Lantern Pharmacy | `lantern` | http://localhost:8083 | Farmacia inventata, senza la medicina cercata |
 
-Stessa struttura, aspetto e dati diversi: roster, livello, regione, server, mappe, regole per le scrim, calendario.
+Le farmacie nascono tutte dallo stesso kit (`kit/`), con aspetto e scorte diverse. Il paziente sta su un host diverso, così il cookie della sua chiave non arriva alle farmacie.
 
-## Agenti (per sito)
-- `scrim_manager` (front agent): capisce la richiesta, risponde sul team, chiama il sito partner.
-- `calendar_keeper`: l'unico agente che ha `save_scrim` e `cancel_scrim`. Separato, così chi legge il testo del partner non ha strumenti di scrittura. La protezione vera però è del runtime: ogni scrittura apre la sua finestra di conferma, che il modello non può saltare. Nel README va scritto così, senza promettere di più.
+Ogni farmacia ha un **piccolo server** (Cloudflare Worker; in locale Node). Tiene le scorte e la chiave privata. In un sito solo statico le scorte sarebbero leggibili da chiunque nel browser.
+
+## La ricerca cifrata
+Intersezione privata di insiemi su X25519, solo con Web Crypto (`kit/sealed-search.js`).
+1. La pagina trasforma ogni voce in un punto, lo moltiplica per un segreto usa e getta e aggiunge riempitivi: partono sempre 8 punti.
+2. Il server della farmacia moltiplica quei punti per il proprio segreto e aggiunge le sue scorte, moltiplicate allo stesso modo, sempre 64 punti.
+3. Solo la pagina del paziente può confrontare i due gruppi.
+
+Le voci sono `have:<id>` (disponibile ora) e `tomorrow:<id>` (ordinabile per domani): fino a 4 medicine per richiesta. Un segreto nuovo per ogni farmacia, così due farmacie non possono confrontare le richieste.
+
+La prenotazione viaggia cifrata con la chiave pubblica della farmacia scelta: un'altra farmacia che la ricevesse non potrebbe leggerla.
+
+I dati cifrati passano tra i siti come `sly_data`, il contesto privato previsto dalla specifica. Il modello non li riceve.
+
+## Agenti
+**Sottovoce**
+- `sottovoce_guide` (front agent): capisce la richiesta, contatta le farmacie, spiega i risultati. Conosce solo "medicina 1", "medicina 2".
+- `reservation_desk`: l'unico che può passare la prenotazione cifrata a una farmacia.
+
+**Ogni farmacia**
+- `<farmacia>_counter`: orari, indirizzo, servizi, risposta cifrata, prenotazione.
 
 ## Azioni
-| Azione | Effetto | Condivisa con il partner |
-| --- | --- | --- |
-| `get_team_profile` | read | sì, `"*"` (solo dati già pubblici sulla pagina) |
-| `find_open_slots` (date, durata) | read | sì, `"*"`: solo orari liberi in UTC, mai il motivo degli impegni |
-| `match_slots` (orari del partner) | read | no: gira sul nostro sito, confronta i nostri orari liberi con quelli restituiti dal partner e restituisce sovrapposizioni e conflitti di regole (server, mappe, buffer, limiti settimanali) |
-| `request_scrim` (orario, mappe, server) | irreversible | sì, solo l'origine esatta del partner, mai `"*"`; si apre nella finestra del partner, 3 minuti di tempo |
-| `save_scrim` (orario, codice del partner) | irreversible | no |
-| `cancel_scrim` | irreversible | no |
-
-La logica (sovrapposizioni, fusi, buffer tra partite, limiti settimanali) sta nelle funzioni del sito ed è testata. Il modello non calcola orari.
-
-Permessi tra i due siti: ognuno mette l'altro in `allowed_peers` (`peer_policy.mode` `"closed"`) e in `link_labels`; le letture condivise usano `callerOrigins: ["*"]`, `request_scrim` solo l'origine esatta del partner.
+| Sito | Azione | Effetto | Condivisa |
+| --- | --- | --- | --- |
+| Sottovoce | `get_search_status` | read | no |
+| Sottovoce | `seal_search` | read | no |
+| Sottovoce | `open_answers` | read | no |
+| Sottovoce | `seal_reservation` (farmacia, numero della voce) | read | no |
+| Farmacia | `get_pharmacy_info` | read | `"*"` |
+| Farmacia | `answer_sealed_search` | read | `"*"` |
+| Farmacia | `reserve_sealed_item` | irreversible | solo l'origine esatta di Sottovoce, nella finestra della farmacia |
 
 ## Flusso
-Il runtime permette **una sola chiamata per partner a messaggio**, quindi la trattativa è in due messaggi:
-1. "Trovaci una scrim con gli Iron Kestrels questa settimana" -> lo `scrim_manager` manda al partner una richiesta breve, sotto i 140 caratteri della carta di consenso, per esempio "Free 2h slots 28 Dec-3 Jan UTC? Server region and map pool?". Non manda i nostri orari. Il partner risponde con `find_open_slots` e `get_team_profile`. Poi `match_slots` sul nostro sito calcola sovrapposizioni e conflitti, e l'agente mostra 2 o 3 orari compatibili e il motivo degli scarti.
-2. "Ok giovedì alle 20" -> il partner apre `request_scrim` nella sua finestra; il visitatore conferma lì e il partner salva la partita nel `localStorage` della sua origine e restituisce un codice. Nello stesso messaggio il `calendar_keeper` chiama `save_scrim` con quel codice (con la conferma del nostro runtime). Se il visitatore annulla, chiude la finestra o passano i 3 minuti, non si salva nulla e l'agente dice che la partita non è fissata, o che l'esito è sconosciuto se la richiesta era già partita (spec 3.1 e 5).
+Il runtime permette una chiamata per farmacia a messaggio, 4 in totale.
+1. Il paziente sceglie la medicina nel riquadro e scrive "Who has it near me?". Gli agenti chiedono alle farmacie (una carta di consenso ciascuna, sotto i 140 caratteri) e la pagina apre le risposte.
+2. "Reserve it at Old Mill." Si apre la finestra di Old Mill, che decifra il nome, lo mostra e chiede conferma. Torna un codice.
 
-I siti sono statici, senza server. Per non perdere le partite al ricaricamento si usa `localStorage`, separato per ogni origine. La finestra del partner gira sull'origine del partner, quindi la partita confermata compare anche aprendo la pagina del partner nello stesso browser: utile nel video. Limite da dichiarare: senza server i due calendari vivono nel browser di chi visita.
+**Guardia della chat:** se il paziente scrive nella chat il nome di una medicina del catalogo, la pagina ferma il messaggio prima dell'invio e propone il riquadro privato. È codice, non un'istruzione al modello.
+
+**"What the AI read":** un pannello mostra per intero ogni richiesta mandata al modello e conta quante volte contiene il nome della medicina.
+
+## Limiti da dichiarare
+- Farmacie, scorte e prenotazioni sono inventate.
+- Niente consigli medici. Ricetta, dosi e sostituzioni restano al farmacista e al medico.
+- La farmacia vede l'indirizzo IP e l'ora di chi chiede, come qualunque sito.
+- Chi insiste può sondare le scorte poche voci alla volta: il limite di 8 punti e quello di frequenza lo rallentano, non lo rendono impossibile.
+- La guardia della chat riconosce i nomi del catalogo e piccoli errori di battitura, non ogni descrizione possibile.
+- Il protocollo segue uno schema noto, ma il nostro codice non ha avuto una revisione esterna.
 
 ## Demo (video sotto i 2 minuti)
-1. Il problema, da ex pro (15 s)
-2. Richiesta e carta di consenso (30 s)
-3. Orari compatibili e motivo degli scarti (25 s)
-4. Conferma nella finestra del partner, calendario aggiornato (25 s)
-5. I file JSON pubblici e perché chiunque può aggiungere il proprio team (15 s)
-
-## Fuori dal progetto
-Login, pagamenti, chat tra giocatori, statistiche reali, collegamento ai server di gioco.
+1. Il problema, raccontato da te (15 s)
+2. Scelta nel riquadro, domanda, carte di consenso (30 s)
+3. Risultati e "What the AI read: 0 times" (30 s)
+4. Il traffico visto da una farmacia: solo punti cifrati. Poi la prenotazione (25 s)
+5. Il kit: una farmacia nuova in pochi minuti (15 s)
 
 ## Se resta tempo
-1. Terzo team, con cui l'agente confronta due avversari (una chiamata ciascuno)
-2. Modello di sito che un altro team può copiare in 10 minuti
-3. Esportazione .ics
+1. Prova senza chiave, pagata dal sito con un tetto (`publisher_funded`)
+2. Segnale anonimo delle ricerche andate a vuoto, per vedere le carenze prima
+3. Italiano nella pagina di Sottovoce
+4. Quarta farmacia, creata nel video con il kit

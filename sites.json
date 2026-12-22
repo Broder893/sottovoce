@@ -1,18 +1,32 @@
 {
   "sites": [
     {
-      "name": "Lakeside Five",
-      "folder": "sites/lakeside_agentified",
-      "network": "lakeside_five",
+      "name": "Sottovoce",
+      "folder": "sites/sottovoce",
+      "network": "sottovoce",
       "host": "127.0.0.1",
       "port": 8080
     },
     {
-      "name": "Iron Kestrels",
-      "folder": "sites/kestrels_agentified",
-      "network": "iron_kestrels",
+      "name": "Harbour Street Pharmacy",
+      "folder": "sites/harbour_street",
+      "network": "harbour_street",
       "host": "localhost",
       "port": 8081
+    },
+    {
+      "name": "Old Mill Chemist",
+      "folder": "sites/old_mill",
+      "network": "old_mill",
+      "host": "localhost",
+      "port": 8082
+    },
+    {
+      "name": "Lantern Pharmacy",
+      "folder": "sites/lantern",
+      "network": "lantern",
+      "host": "localhost",
+      "port": 8083
     }
   ],
   "demo": [

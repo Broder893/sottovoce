@@ -16,10 +16,13 @@ Facoltativo: un pannello in cui il visitatore configura modello e chiave (la ski
 
 ## Attenzione
 - Tutto in inglese, o con traduzione inglese.
-- Niente marchi altrui o musica protetta nel video senza permesso. Quindi niente logo, nome o immagini di VALORANT: "tactical 5v5 shooter".
+- Niente marchi altrui o musica protetta nel video senza permesso. Quindi solo nomi generici dei principi attivi (per esempio "methylphenidate"), mai nomi commerciali o confezioni vere.
+- Bisogna essere maggiorenni nel proprio Paese.
 - Progetto nuovo, oppure aggiornato in modo significativo dopo l'inizio del periodo di consegna (11 novembre 2026).
 - Lavoro originale. Il codice open source è ammesso rispettando le licenze: runtime e skill sono Apache 2.0, conserva `LICENSE.txt` e dichiaralo nel README.
 
 ## Giudizio
-Technological Implementation, Design, Potential Impact, Quality of the Idea.
+Quattro criteri con lo stesso peso: Technological Implementation, Design, Potential Impact, Quality of the Idea. A parità di punti conta di più il primo.
+Potential Impact considera anche gli strumenti creati e condivisi con la comunità: per noi il kit.
+I giudici possono usare solo testo, immagini e video, senza aprire il sito.
 Prima c'è una verifica di conformità automatica: `npm run check` usa lo stesso script dei giudici.
