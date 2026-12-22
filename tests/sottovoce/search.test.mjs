@@ -130,6 +130,19 @@ test("the pharmacy's opening hours are shown only when they are a short text", a
   assert.match(mill, /^(Open|Closed)/);
 });
 
+test("the agents read whether each pharmacy is open now, as the page shows it", async () => {
+  const page = await startSearch(FOCUS);
+  const CLOSED = "Closed, opens tomorrow at 09:00 GMT";
+  const opened = await searchAt(page, ["harbour_street", "old_mill"], (slyData) => {
+    slyData.sealed_answer_harbour_street.hours = "x".repeat(81);
+    slyData.sealed_answer_old_mill.hours = CLOSED;
+  });
+  assert.deepEqual(opened.results.map((r) => r.openNow), ["unknown", CLOSED, undefined]);
+  assert.equal(page.search.results()[1].hours, CLOSED);
+  // Later in the chat it may no longer be true, so the last results come without it.
+  assert.ok(page.search.status().results.every((r) => !("openNow" in r)));
+});
+
 test("asking one pharmacy keeps the others' earlier answers on the page", async () => {
   const page = await startSearch(FOCUS);
   await searchAt(page, ["harbour_street"]);

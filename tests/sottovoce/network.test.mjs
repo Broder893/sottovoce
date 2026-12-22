@@ -139,6 +139,8 @@ test("a whole search: three pharmacies at once, their answers opened here, no na
   const opened = lastResult(turn, 3);
   assert.equal(opened.status, "succeeded");
   assert.deepEqual(opened.result.results.map((r) => r.items.map((i) => i.availability)), [["tomorrow", "not_listed"], ["now", "now"], ["not_listed", "tomorrow"]]);
+  for (const { openNow } of opened.result.results) assert.match(openNow, /^(Open until|Closed)/);
+  assert.match(turn.llm.calls[3].messages[0].content, /copy openNow/);
   assert.equal(turn.slyData.reservation, undefined);
   assertNoMedicine(turn);
   assert.doesNotMatch(JSON.stringify(turn.llm.calls), /"points"/);

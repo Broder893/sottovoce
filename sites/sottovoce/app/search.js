@@ -207,7 +207,8 @@ export class PrivateSearch extends EventTarget {
     // A pharmacy left out this time keeps the answer it gave for the same list.
     this.#results = new Map(rows.map(([id, row]) => [id, (!row.asked && this.#results?.get(id)) || row]));
     this.#changed();
-    return { ok: true, results: rows.map(([id, row]) => this.#row(findPharmacy(id), row)) };
+    // status() leaves openNow out: later in the chat it may no longer be true.
+    return { ok: true, results: rows.map(([id, row]) => ({ ...this.#row(findPharmacy(id), row), ...(row.answered ? { openNow: row.hours ?? "unknown" } : {}) })) };
   }
 
   /** Seal one item to one pharmacy, which alone can open it. */
