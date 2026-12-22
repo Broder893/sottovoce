@@ -16,7 +16,7 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] Prova con il runtime ufficiale su quattro origini e un modello simulato: il modello non vede mai il nome (prenotazione senza la finestra di conferma, che arriva nella fase 3)
 
 ## 2. I siti (24-29 dicembre)
-- [ ] Server della farmacia: scorte, risposta cifrata, prenotazione, limite di frequenza; stesso codice in locale e su Cloudflare
+- [x] Server della farmacia (`kit/pharmacy-server.js`): scorte, risposta cifrata, prenotazione, limite di frequenza; stesso codice in locale e per Cloudflare (su Cloudflare vero si prova nella fase 4)
 - [ ] Pagina di Sottovoce: riquadro privato, risultati, guardia della chat, "What the AI read"
 - [ ] Tre farmacie dallo stesso kit, con aspetto diverso
 
@@ -28,6 +28,7 @@ Le date sono una proposta: spostale in base agli esami.
 - [ ] `npm run check` passa
 
 ## 4. Online (4-6 gennaio)
+- [ ] Verificato il limite di CPU di Cloudflare: una risposta cifrata costa circa 21 ms sul Mac
 - [ ] Repo pubblica con licenza e README in inglese
 - [ ] Siti HTTPS su origini diverse, con le intestazioni giuste
 - [ ] Sostituiti gli indirizzi locali

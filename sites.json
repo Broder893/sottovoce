@@ -11,6 +11,7 @@
       "name": "Harbour Street Pharmacy",
       "folder": "sites/harbour_street",
       "network": "harbour_street",
+      "stock": "servers/harbour_street/stock.js",
       "host": "localhost",
       "port": 8081
     },
@@ -18,6 +19,7 @@
       "name": "Old Mill Chemist",
       "folder": "sites/old_mill",
       "network": "old_mill",
+      "stock": "servers/old_mill/stock.js",
       "host": "localhost",
       "port": 8082
     },
@@ -25,6 +27,7 @@
       "name": "Lantern Pharmacy",
       "folder": "sites/lantern",
       "network": "lantern",
+      "stock": "servers/lantern/stock.js",
       "host": "localhost",
       "port": 8083
     }

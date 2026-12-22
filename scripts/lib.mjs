@@ -39,9 +39,12 @@ export async function startServers(sites, { quiet = false } = {}) {
   const children = [];
   const stop = () => children.forEach((c) => c.kill());
   for (const s of sites) {
+    const server = s.stock
+      ? [join(ROOT, "scripts/serve_pharmacy.mjs"), join(ROOT, s.folder), join(ROOT, s.stock)]
+      : [join(SKILL, "scripts/serve_site.mjs"), join(ROOT, s.folder)];
     const child = spawn(
       process.execPath,
-      [join(SKILL, "scripts/serve_site.mjs"), join(ROOT, s.folder), "--port", String(s.port), "--open-as", s.host],
+      [...server, "--port", String(s.port), "--open-as", s.host],
       { cwd: ROOT, stdio: ["ignore", quiet ? "ignore" : "inherit", "inherit"] },
     );
     children.push(child);

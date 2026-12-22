@@ -14,7 +14,7 @@ patient and one per pharmacy, whose agents work together in the patient's browse
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
 The pharmacies, their stock and the reservations are invented. Sottovoce gives no medical advice.
 
-Status: the encrypted search works and is tested. The sites are not built yet.
+Status: the encrypted search and the pharmacy server work and are tested. The sites are not built yet.
 
 ## Setup
 

@@ -24,6 +24,8 @@ Italian; write code, comments, site text, README and submission text in English.
 
 ## Layout
 - `kit/`: what any pharmacy can reuse. `kit/sealed-search.js` is the encrypted search; tests in `kit/tests/`.
+- `kit/pharmacy-server.js`: each pharmacy's `/api/`. `kit/catalogue.js`: the medicines, shared by all sites.
+- `servers/<pharmacy>/`: private stock and Cloudflare entry. Never copy these into `sites/`.
 - `sites/`: one folder per site, each deployed on its own origin.
 - `claude-config/`: source of `.claude/settings.json` and commands, copied once by `npm run setup`.
 - `sites.json`: which sites the scripts use, with ports and network names.
