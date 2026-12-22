@@ -27,16 +27,10 @@ export function redraw(node, state, draw) {
   if (key) node.querySelector(`[data-key="${key}"]`)?.focus();
 }
 
-const inZone = (timeZone, options) => {
-  const { format } = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone, ...options });
+const atShop = (options) => {
+  const { format } = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE, ...options });
   return (at) => format(at).replace("GMT+0", "GMT"); // Chromium says "GMT+0", Node says "GMT"
 };
-const atShop = inZone(TIME_ZONE, { timeZoneName: "short" });
-const atVisitor = inZone();
-
-/** Times are the pharmacies', as on their tickets, with the visitor's own when it differs. */
-export function time(at) {
-  const [theirs, yours] = [atShop(at), atVisitor(at)];
-  return theirs.startsWith(yours) ? theirs : `${theirs} (${yours} your time)`;
-}
-export const exactTime = inZone(TIME_ZONE, { second: "2-digit", timeZoneName: "short" });
+/** Times are the pharmacies', as on their tickets. */
+export const shortTime = atShop();
+export const exactTime = atShop({ second: "2-digit", timeZoneName: "short" });

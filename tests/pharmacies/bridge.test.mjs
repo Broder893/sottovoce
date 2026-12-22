@@ -131,7 +131,7 @@ test("the network, the manifest and the actions agree", () => {
   assert.deepEqual(names(registerPageActions), ["get_pharmacy_info"]);
   const counter = network.getAgentSpec(COUNTER);
   assert.deepEqual(counter.tools.map((t) => t.replace("website_", "")).sort(), offered);
-  assert.deepEqual(counter.allow.to_upstream.sly_data, [ANSWER, "reservation"]);
+  assert.deepEqual(counter.allow.to_upstream.sly_data, [ANSWER, "reservation", "reservation_ends"]);
   assertNoMedicine(config);
   assertNoMedicine(manifest);
 });
@@ -198,21 +198,28 @@ test("reserve: an item for tomorrow says so, and the window goes back after a mi
   const receipt = call("reserve_sealed_item", await sealedFor(TOMORROW.id));
   for (const text of ["Ordered for tomorrow", "Ready from Tue 12 Jan", collectBy("tomorrow")]) await see(text);
   await press("Confirm reservation");
-  await see("This window closes in one minute");
+  await see("Write this code down now.");
+  await see("This window closes in 1 minute.");
   mock.timers.tick(60 * SECOND - 1);
   assert.equal(await Promise.race([receipt, new Promise((r) => setImmediate(r, "waiting"))]), "waiting");
   mock.timers.tick(1);
   const { result, slyData } = await receipt;
   assert.match(result.collectBy, /^Tue 12 Jan, /);
   assert.ok(slyData.reservation.endsWith(`collect by ${result.collectBy}`));
+  assert.equal(slyData.reservation_ends, new Date(Date.parse(slyData.reservation_ends)).toISOString());
+  assert.equal(shortTime(Date.parse(slyData.reservation_ends), SHOP), result.collectBy);
 });
 
 test("reserve: the window ends before the runtime's 180 seconds, whatever the visitor does", async () => {
   let receipt = call("reserve_sealed_item", await sealedFor(NOW.id));
-  await see("Confirm reservation");
-  mock.timers.tick(130 * SECOND);
+  await see("You have 2.5 minutes to decide.");
+  mock.timers.tick(130 * SECOND - 1);
+  assert.ok(!shown().includes("left to decide"));
+  mock.timers.tick(1);
+  await see("30 seconds left to decide.");
   await press("Confirm reservation");
   await see("This window closes in 30 seconds");
+  assert.equal(button("Keep it open"), undefined, "there is nothing left to add");
   mock.timers.tick(30 * SECOND);
   assert.equal((await receipt).result.ok, true);
 
@@ -221,6 +228,21 @@ test("reserve: the window ends before the runtime's 180 seconds, whatever the vi
   await see("Confirm reservation");
   mock.timers.tick(160 * SECOND);
   assert.deepEqual((await receipt).result, { ok: false, reason: "The visitor did not confirm. Nothing was reserved." });
+});
+
+test("reserve: the visitor can keep the code open, up to the window's own limit", async () => {
+  const receipt = call("reserve_sealed_item", await sealedFor(NOW.id));
+  await see("Confirm reservation");
+  mock.timers.tick(20 * SECOND);
+  await press("Confirm reservation");
+  await press("Keep it open");
+  await see("This window now closes in 2 minutes");
+  assert.equal(button("Keep it open").removed, true);
+  assert.equal(button("Back to the chat").focused, true);
+  mock.timers.tick(140 * SECOND - 1);
+  assert.equal(await Promise.race([receipt, new Promise((r) => setImmediate(r, "waiting"))]), "waiting");
+  mock.timers.tick(1);
+  assert.equal((await receipt).result.ok, true);
 });
 
 test("reserve: the same letter again goes straight to the code it already has", async () => {
@@ -293,8 +315,9 @@ test("reserve: a letter for another pharmacy, a broken one or none at all", asyn
   const { letter } = (await sealedFor(NOW.id, "elsewhere")).sealed_reservation;
   const receipt = call("reserve_sealed_item", { sealed_reservation: { shop, letter } });
   await see("The request is not readable.");
+  assert.ok(!shown().includes("Nothing is reserved"));
   await press("Back to the chat");
-  assert.equal((await receipt).result.ok, false);
+  assert.equal((await receipt).status, "unknown");
 });
 
 test("reserve: when the answer is lost, confirming again gives the same hold", async () => {
@@ -312,7 +335,8 @@ test("reserve: when the answer is lost, confirming again gives the same hold", a
 test("reserve: a server that stays silent is not waited for", async (t) => {
   silence(t);
   const receipt = call("reserve_sealed_item", await sealedFor(NOW.id));
-  await see("Our server did not answer");
+  await see("We could not check");
+  await see("did not answer");
   await press("Check again");
   await see("Confirm reservation");
   silence(t);
@@ -320,6 +344,47 @@ test("reserve: a server that stays silent is not waited for", async (t) => {
   await see("you will not get two");
   mock.timers.tick(160 * SECOND);
   assert.equal((await receipt).status, "unknown");
+});
+
+/** Use up what one address may ask of a path. */
+async function useUp(path) {
+  for (let i = 0; i < 30; i += 1) await fetch(path, { method: "POST", body: "{}" });
+}
+
+test("reserve: a refusal that did not read the letter never says that nothing is reserved", async () => {
+  const sealed = await sealedFor(NOW.id);
+  let receipt = call("reserve_sealed_item", sealed);
+  await see("Confirm reservation");
+  failNext = "after"; // on hold, and the answer is lost
+  await press("Confirm reservation");
+  await see("you will not get two");
+  await useUp("/api/reserve");
+  await press("Confirm reservation");
+  await see("Too many requests. Try again in 10 minutes. We cannot tell if it is reserved.");
+  await press("Cancel");
+  assert.equal((await receipt).status, "unknown");
+  assert.equal((await server.holds()).length, 1);
+
+  await useUp("/api/open");
+  for (const leave of [() => press("Back to the chat"), () => window.dispatchEvent(new Event("pagehide"))]) {
+    document.body.children = [];
+    receipt = call("reserve_sealed_item", sealed);
+    await see("We could not check");
+    await see("Too many requests.");
+    assert.ok(!shown().includes("Nothing is reserved"));
+    await leave();
+    const { status, error } = await receipt;
+    assert.equal(status, "unknown");
+    assert.match(error, /^We could not check/, "Sottovoce reads these words");
+    assertNoMedicine(error);
+  }
+});
+
+test("reserve: closing the window before the server has read the letter leaves it unknown", async () => {
+  const receipt = call("reserve_sealed_item", await sealedFor(NOW.id));
+  await see("Opening your sealed request");
+  window.dispatchEvent(new Event("pagehide"));
+  assert.match((await receipt).error, /^We could not check/);
 });
 
 test("reserve: when the answer is lost and the window closes, the outcome is unknown", async () => {

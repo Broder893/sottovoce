@@ -1,5 +1,6 @@
 // The runtime's chat, made part of this page: sending to it, reading it aloud and by keyboard.
 import { $ } from "./dom.js";
+import { hideNews } from "./panel.js";
 import { search } from "./search.js";
 
 const connect = (text) => {
@@ -37,6 +38,8 @@ export const needsKey = (engine) => !engine.mockLLM && !engine.publisherFundedLL
 /** A card asks the visitor something: name it, and move the focus there unless they are busy elsewhere. */
 function onCard(card) {
   const title = card.querySelector(".ns-consent-title");
+  // The runtime stops waiting for a window after 2 minutes, but its button would still open one.
+  if (card.classList.contains("ns-action-window")) setTimeout(() => card.querySelector('[data-d="cancel"]')?.click(), 110_000);
   card.setAttribute("role", "group");
   card.setAttribute("aria-label", title.textContent);
   const { activeElement: at } = document;
@@ -49,6 +52,8 @@ export function startChat() {
   const messages = $("ns-msgs");
   for (const [name, value] of Object.entries({ role: "log", "aria-live": "polite", "aria-label": "Conversation", tabindex: "0" })) messages.setAttribute(name, value);
   $("ns-input").setAttribute("aria-label", "Message to the assistant");
+  $("ns-input").addEventListener("input", hideNews);
+  document.querySelector(".ns-inputbar").before($("news"));
   new MutationObserver((changes) => {
     for (const node of changes.flatMap((change) => [...change.addedNodes])) {
       if (!node.isConnected || !node.classList) continue;

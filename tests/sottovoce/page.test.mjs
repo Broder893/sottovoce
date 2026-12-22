@@ -1,0 +1,106 @@
+// What the page makes of the runtime's trace and of a silent pharmacy, and what it announces.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { TraceBus } from "../../sites/sottovoce/runtime/trace.js";
+import { follow } from "../../sites/sottovoce/app/follow.js";
+import { resultsText } from "../../sites/sottovoce/app/panel.js";
+import { limitPharmacies } from "../../sites/sottovoce/app/pharmacies.js";
+import { search } from "../../sites/sottovoce/app/search.js";
+import { openPharmacies } from "./helpers.mjs";
+
+const pharmacies = await openPharmacies();
+globalThis.document = { getElementById: () => ({}) };
+const FOCUS = "methylphenidate-18";
+const HOST = "localhost:8082";
+const TOOL = { tool: "website_reserve_sealed_item", origin: HOST };
+
+const trace = new TraceBus();
+const clock = { calls: [], pause: () => clock.calls.push("pause"), resume: () => clock.calls.push("resume") };
+const composition = { clock, deadline: 0 };
+const action = { name: "reserve_sealed_item", timeoutMs: 180_000 };
+const engine = { history: [], slyData: {}, requestConsent: async () => "allow", actions: { entries: new Map([["a", action]]) } };
+follow(engine, trace, {});
+
+/** What the runtime's trace shows of a tool's result: its first 240 characters. */
+const receipt = (rest) => JSON.stringify({ action: `http://${HOST}::old_mill::reserve_sealed_item`, requestId: `${crypto.randomUUID()}:0`, ...rest }).slice(0, 240);
+const unknown = (error) => receipt({ status: "unknown", error });
+
+/** One message that searches, and one that reserves and whose window ends with `result`. */
+async function reserve(result) {
+  let run = trace.start("run");
+  if (search.list.length === 0) search.add(FOCUS);
+  const { sly_data: { sealed_searches: searches } } = await search.seal();
+  const answer = await pharmacies.answer("old_mill", searches);
+  trace.start("remote_call", { peerOrigin: HOST, requestPayload: { sly_data: { sealed_searches: {} } } });
+  trace.note("sly_data_accepted", { peerOrigin: HOST, keys: ["sealed_answer_old_mill"] });
+  await search.open({ sealed_answer_old_mill: answer });
+  trace.end(run);
+
+  run = trace.start("run");
+  await engine.requestConsent({}, composition);
+  assert.equal((await search.reserve({ pharmacy: "old_mill", item: 1 })).ok, true);
+  trace.start("remote_call", { peerOrigin: HOST, requestPayload: { sly_data: { sealed_reservation: {} } } });
+  const before = search.sent.length;
+  if (result) trace.end(trace.start("tool", TOOL), { resultPreview: result });
+  trace.fail(run, new Error("no code"));
+  return { received: search.sent.length - before, lost: search.lost.length };
+}
+
+test("a reservation's end: what the pharmacy got, and whether it may hold a pack", async () => {
+  // In this order: a mark, once set, stays until a window has read the letter and holds nothing.
+  for (const [name, result, expected] of [
+    ["the agent failed before the window", null, { received: 0, lost: 0 }],
+    ["the visitor cancelled the card", unknown("Action window cancelled; action not started."), { received: 0, lost: 0 }],
+    ["the window never loaded", unknown("Action bridge unavailable. Check framing policy, callerOrigins and login; no action was sent."), { received: 0, lost: 0 }],
+    ["the tool could not run", "Error from tool 'website_reserve_sealed_item': Website action is not callable by this agent.", { received: 0, lost: 0 }],
+    ["the visitor said no", receipt({ status: "succeeded", result: { ok: false, reason: "The visitor did not confirm." } }), { received: 1, lost: 0 }],
+    ["the window could not check", unknown("We could not check this request."), { received: 1, lost: 0 }],
+    ["confirmed, and the code did not arrive", receipt({ status: "succeeded", result: { ok: true, pharmacy: "Old Mill Chemist" } }), { received: 1, lost: 1 }],
+    ["the next window never loaded", unknown("Action bridge unavailable."), { received: 0, lost: 1 }],
+    ["the next window could not check", unknown("We could not check this request."), { received: 1, lost: 1 }],
+    ["the next window held nothing", receipt({ status: "succeeded", result: { ok: false, reason: "The visitor did not confirm." } }), { received: 1, lost: 0 }],
+    ["the window closed without a word", unknown("Action bridge closed; outcome unknown."), { received: 1, lost: 1 }],
+  ]) assert.deepEqual(await reserve(result), expected, name);
+});
+
+test("the clock stops from the first window that opens to the last that closes", async () => {
+  Object.assign(clock, { calls: [] });
+  const [first, second] = [trace.start("tool", TOOL), trace.start("tool", { ...TOOL, origin: "localhost:8083" })];
+  assert.equal(action.timeoutMs, 300_000);
+  trace.end(second, { resultPreview: "" });
+  assert.deepEqual(clock.calls, ["pause"]);
+  await engine.requestConsent({}, composition); // the runtime starts the clock again after a card
+  assert.deepEqual(clock.calls.splice(0), ["pause", "pause"]);
+  trace.end(first, { resultPreview: "" });
+  assert.deepEqual(clock.calls, ["resume"]);
+});
+
+test("a request to a pharmacy ends after 12 seconds, and others are left alone", async (t) => {
+  const timeout = new AbortController();
+  t.mock.method(AbortSignal, "timeout", (ms) => (assert.equal(ms, 12_000), timeout.signal));
+  const sent = [];
+  const fetch = limitPharmacies(async (input, init) => sent.push(init?.signal));
+  const own = new AbortController();
+  await fetch("http://localhost:8082/agent-manifest.json", { credentials: "omit" });
+  await fetch(new URL("http://localhost:8083/x"), { signal: own.signal });
+  await fetch(new Request("http://localhost:8081/x"));
+  await fetch("https://api.example/v1/chat/completions", {});
+  assert.deepEqual(sent.map((s) => s?.aborted), [false, false, false, undefined]);
+  own.abort();
+  assert.deepEqual(sent.map((s) => s?.aborted), [false, true, false, undefined]);
+  timeout.abort();
+  assert.deepEqual(sent.map((s) => s?.aborted), [true, true, true, undefined]);
+});
+
+test("the announcement says which pharmacies are missing from the results", () => {
+  const has = (...found) => ({ asked: true, answered: true, items: found.map((availability) => ({ availability })) });
+  const [silent, skipped] = [{ asked: true, answered: false }, { asked: false, answered: false }];
+  for (const [items, rows, text] of [
+    [[1, 2], [has("now", "not_listed"), has("tomorrow", "now"), has("not_listed", "not_listed")], "Results are in: item 1 at 2 pharmacies, item 2 at 1 pharmacy."],
+    [[1], [has("now"), silent, silent], "Results are in: item 1 at 1 pharmacy. 2 pharmacies did not answer."],
+    [[1], [has("not_listed"), silent, skipped], "Results are in: item 1 at no pharmacies. 1 pharmacy did not answer. 1 pharmacy was not asked."],
+    [[1], [silent, silent, silent], "No pharmacy answered. Try again later."],
+    [[1], [silent, skipped, skipped], "No pharmacy answered. Try again later."],
+    [[1], [skipped, skipped, skipped], "No pharmacy was asked."],
+  ]) assert.equal(resultsText(items, rows), text);
+});

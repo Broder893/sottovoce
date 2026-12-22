@@ -23,14 +23,13 @@ async function answerSearch(args, { slyData }) {
   if (!search) return { ok: false, reason: "No sealed search for this pharmacy came with the request." };
   try {
     const answer = await post("/api/answer", search);
-    if (answer.ok === false) return answer;
     return {
       ok: true,
       note: "The sealed answer is on its way to the visitor's page. Only that page can open it.",
       sly_data: { [`sealed_answer_${SHOP.shop}`]: { ...answer, hours: openState(Date.now(), SHOP).text } },
     };
-  } catch {
-    return { ok: false, reason: "The pharmacy's server did not answer. Try again in a moment." };
+  } catch ({ message }) {
+    return { ok: false, reason: message };
   }
 }
 

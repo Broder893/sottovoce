@@ -15,7 +15,7 @@ import { collection } from "./pharmacy-site/hours.js";
 const MINUTE = 60_000;
 const WINDOW_MS = 10 * MINUTE;
 const LIMITS = { "/api/answer": 12, "/api/open": 30, "/api/reserve": 10 };
-const MAX_HOLDS = 200;
+export const MAX_HOLDS = 200;
 const MAX_BODY = 4096;
 const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // none that look alike
 

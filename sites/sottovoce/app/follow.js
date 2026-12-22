@@ -1,50 +1,69 @@
 // Follows the runtime's trace: who asks the model, which pharmacy is contacted, what it hands
 // back, and when a message ends.
 import { replaceNames } from "./names.js";
-import { warnLostCode } from "./panel.js";
+import { clearNews } from "./panel.js";
 import { findPharmacy, pharmacyAt } from "./pharmacies.js";
 import { search } from "./search.js";
 
-// What the reservation tool returns when nothing can be on hold: the pharmacy or the visitor
-// said no, or its window never started. Anything else may have left a pack on hold.
-const NOTHING_HELD = /"ok":false|action not started|no action was sent|Action bridge closed\."/;
+// The pharmacies' two tools that read something sealed, and what each one reads.
+const SEALED = { website_answer_sealed_search: "sealed_searches", website_reserve_sealed_item: "sealed_reservation" };
+// How a tool's result starts, after its ids, when it never got the sealed value: its frame or
+// window did not open or did not load.
+const NOT_RECEIVED = /^Error from tool|"error":"Action (bridge unavailable|bridge closed\.|window cancelled|was cancelled)/;
+// The pharmacy's window could not read the letter, so it says nothing new (reserve-window.js).
+const NOT_CHECKED = '"error":"We could not check';
 
 /**
+ * The visitor's time in a pharmacy's window is not the agents'.
+ *
  * The runtime stops a message after 90 seconds and pauses that clock while a consent card is
- * open (Engine.askVisitor), because that time is the visitor's. It does not pause it while the
- * visitor reads the pharmacy's window, where a slow reader would confirm and then lose the
- * code. This clock does. The message's composition, which holds the deadline, only shows up as
- * the second argument of requestConsent.
+ * open (Engine.askVisitor). It does not pause it while the visitor reads the window, where a slow
+ * reader would confirm and then lose the code. This does. The message's composition, which holds
+ * the deadline, only shows up as the second argument of requestConsent.
+ *
+ * The runtime also drops an action after 3 minutes, counted from before the visitor opens the
+ * window, which counts its own time. 5 minutes, the most the runtime takes, leaves room for both.
  */
-function visitorClock(engine) {
+function visitorTime(engine) {
   const ask = engine.requestConsent.bind(engine);
   let composition;
-  let openedAt;
-  engine.requestConsent = (info, current) => {
+  let [windows, since] = [0, 0];
+  engine.requestConsent = async (info, current) => {
     composition = current;
-    return ask({ ...info, est: null }, current); // a guess in tokens, too low, that means nothing to a patient
+    const decision = await ask({ ...info, est: null }, current); // a guess in tokens, too low, that means nothing to a patient
+    if (windows) composition.clock.pause(); // a card for a second pharmacy just started the clock again
+    return decision;
   };
   return {
-    pause() {
-      openedAt = Date.now();
+    starts() {
+      for (const action of engine.actions.entries.values()) if (action.name === "reserve_sealed_item") action.timeoutMs = 300_000;
+      if (windows++) return;
+      since = Date.now();
       composition.clock.pause();
     },
-    resume() {
-      composition.deadline += Date.now() - openedAt;
+    ends() {
+      if (--windows) return;
+      composition.deadline += Date.now() - since;
       composition.clock.resume();
     },
   };
 }
 
 export function follow(engine, trace, log) {
-  const clock = visitorClock(engine);
+  const visitor = visitorTime(engine);
+  const asked = (event, start) => {
+    const pharmacy = pharmacyAt(event.peerOrigin);
+    if (start && pharmacy) search.noteAsked(pharmacy.id, Object.keys(event.requestPayload?.sly_data ?? {}));
+  };
   const on = {
     run(event, start) {
-      if (start) return search.beginMessage();
+      if (start) {
+        clearNews();
+        return search.beginMessage();
+      }
       // If the model itself wrote a name, the barrier would stop every later message.
       for (const turn of engine.history) turn.content = replaceNames(turn.content, () => "[name removed]");
-      const unsure = search.endMessage(engine.slyData.reservation, event.status === "error");
-      if (unsure) warnLostCode(unsure);
+      search.endMessage(engine.slyData, event.status === "error");
     },
     model_call(event, start) {
       if (!start) return;
@@ -52,26 +71,20 @@ export function follow(engine, trace, log) {
       const pharmacy = findPharmacy(agent?.network);
       log.agent = pharmacy ? `${pharmacy.name}'s agent` : `Sottovoce's ${agent?.agent.replace("sottovoce_", "").replaceAll("_", " ") ?? "agent"}`;
     },
-    remote_fetch(event, start) {
-      const pharmacy = pharmacyAt(event.peerOrigin);
-      if (start && pharmacy) search.noteAsked(pharmacy.id);
-    },
-    remote_call(event, start) {
-      const pharmacy = pharmacyAt(event.peerOrigin);
-      if (!pharmacy) return;
-      if (start) search.noteAsked(pharmacy.id, Object.keys(event.requestPayload.sly_data ?? {}));
-      else if (event.status === "error") search.noteFailed(pharmacy.id);
-    },
+    remote_fetch: asked,
+    remote_call: asked,
     sly_data_accepted(event) {
       const pharmacy = pharmacyAt(event.peerOrigin);
       if (pharmacy) search.noteWritten(pharmacy.id, event.keys);
     },
-    tool(event, start) {
-      const pharmacy = event.tool === "website_reserve_sealed_item" && pharmacyAt(event.origin);
+    tool({ tool, origin, resultPreview: result }, start) {
+      const key = SEALED[tool];
+      const pharmacy = key && pharmacyAt(origin);
       if (!pharmacy) return;
-      if (start) return clock.pause();
-      clock.resume();
-      search.noteWindow(pharmacy.id, !NOTHING_HELD.test(event.resultPreview));
+      const inWindow = key === "sealed_reservation";
+      if (inWindow) start ? visitor.starts() : visitor.ends();
+      if (start || NOT_RECEIVED.test(result) || !search.noteReceived(pharmacy.id, key)) return;
+      if (inWindow && !result.includes(NOT_CHECKED)) search.noteWindow(pharmacy.id, !result.includes('"ok":false'));
     },
   };
   trace.addEventListener("event", ({ detail }) => detail.phase !== "update" && on[detail.kind]?.(detail, detail.phase === "start"));

@@ -86,7 +86,8 @@ For a pharmacy's opening hours, address or services alone, call that pharmacy an
 Reply in short, plain Markdown, in the visitor's language. Do not use forms.
 """,
             # The sealed searches go down to the pharmacies and their sealed answers come back.
-            # Neither goes up to the chat, so they last one message. Only the reservation does.
+            # Neither goes up to the chat, so they last one message. Only the reservation does,
+            # with the time when it ends.
             "allow": {
                 "to_downstream": {
                     "sly_data": ["sealed_searches"]
@@ -95,7 +96,7 @@ Reply in short, plain Markdown, in the visitor's language. Do not use forms.
                     "sly_data": ["sealed_answer_harbour_street", "sealed_answer_old_mill", "sealed_answer_lantern"]
                 },
                 "to_upstream": {
-                    "sly_data": ["reservation"]
+                    "sly_data": ["reservation", "reservation_ends"]
                 }
             },
             "tools": [
@@ -140,7 +141,7 @@ Do not call render_cruse.
                     "sly_data": ["sealed_reservation"]
                 },
                 "from_downstream": {
-                    "sly_data": ["reservation"]
+                    "sly_data": ["reservation", "reservation_ends"]
                 }
             },
             "tools": [

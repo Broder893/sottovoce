@@ -37,10 +37,12 @@ export async function openPharmacies() {
   return { call, answer };
 }
 
+/** The page's clock is `time` after now, in ms. */
 export async function startSearch(...ids) {
-  const search = new PrivateSearch();
+  const clock = { time: 0 };
+  const search = new PrivateSearch({ now: () => Date.now() + clock.time });
   for (const id of ids) search.add(id);
-  return { search, pharmacies: await openPharmacies() };
+  return { search, clock, pharmacies: await openPharmacies() };
 }
 
 /** Seal, ask the given pharmacies, open. Returns what the agents would get. `change` edits the answers. */
@@ -50,20 +52,22 @@ export async function searchAt({ search, pharmacies }, shops = PHARMACIES.map((p
   const slyData = {};
   for (const id of shops) {
     search.noteAsked(id, ["sealed_searches"]);
+    search.noteReceived(id, "sealed_searches");
     slyData[`sealed_answer_${id}`] = await pharmacies.answer(id, searches);
     search.noteWritten(id, [`sealed_answer_${id}`]);
   }
   change(slyData, searches);
   const opened = await search.open(slyData);
-  search.endMessage(undefined);
+  search.endMessage();
   return opened;
 }
 
-/** Seal a reservation and hand it over, as one message does. Returns the letter, or the refusal. */
+/** Seal a reservation and hand it to a pharmacy's window. Returns the letter, or the refusal. */
 export async function handOver(search, pharmacy, item) {
   search.beginMessage();
   const sealed = await search.reserve({ pharmacy, item });
   if (!sealed.ok) return sealed;
   search.noteAsked(pharmacy, ["sealed_reservation"]);
+  search.noteReceived(pharmacy, "sealed_reservation");
   return sealed.sly_data.sealed_reservation.letter;
 }

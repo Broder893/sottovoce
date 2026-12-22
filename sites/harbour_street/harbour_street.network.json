@@ -43,7 +43,8 @@
         "to_upstream": {
           "sly_data": [
             "sealed_answer_harbour_street",
-            "reservation"
+            "reservation",
+            "reservation_ends"
           ]
         }
       },

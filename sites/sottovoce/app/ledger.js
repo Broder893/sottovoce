@@ -1,6 +1,6 @@
 // The light side's records: what the AI read and what the pharmacies received.
 import { $, el, exactTime, redraw } from "./dom.js";
-import { PHARMACIES } from "./pharmacies.js";
+import { findPharmacy, PHARMACIES } from "./pharmacies.js";
 import { search } from "./search.js";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -74,12 +74,13 @@ function requestRow(entry, index, word, open, isFirst = false) {
   return el("li", {}, details);
 }
 
-/** Scroll to the first match inside the list. The page stays put. */
+/** Scroll to the first match inside the list, below its request's summary. The page stays put. */
 function showMark(list) {
   const mark = list.querySelector("mark");
   if (!mark) return;
   mark.closest(".fold")?.setAttribute("open", "");
-  for (const box of [mark.closest("pre"), list]) box.scrollTop += mark.getBoundingClientRect().top - box.getBoundingClientRect().top - 60;
+  const { offsetHeight } = mark.closest("li").querySelector("summary");
+  for (const [box, above] of [[mark.closest("pre"), 40], [list, offsetHeight + 40]]) box.scrollTop += mark.getBoundingClientRect().top - box.getBoundingClientRect().top - above;
 }
 
 export function startLedger(log) {
@@ -116,12 +117,12 @@ export function startLedger(log) {
 
 const showReceived = () => redraw($("envelopes"), search.sent.length, () => PHARMACIES.map(({ id, name }) => {
   const mine = search.sent.filter((s) => s.pharmacy === id).toReversed();
-  return el("section", {}, el("h3", { textContent: name }), ...(mine.length ? mine.map((s) => envelope(s, name)) : [emptyEnvelope()]));
+  return el("section", {}, el("h3", { textContent: name }), ...(mine.length ? mine.map(envelope) : [emptyEnvelope()]));
 }));
 
-function envelope({ at, points, letter }, name) {
+function envelope({ at, points, letter, reader }) {
   if (points) return el("div", {}, el("p", { textContent: `${exactTime(at)}: a search, ${points.length} points` }), el("ol", { className: "points" }, ...points.map((p) => el("li", {}, el("code", { textContent: p })))));
-  return el("div", {}, el("p", { textContent: `${exactTime(at)}: a reservation only ${name} can open` }), el("code", { className: "letter", textContent: JSON.stringify(letter) }));
+  return el("div", {}, el("p", { textContent: `${exactTime(at)}: a reservation only ${findPharmacy(reader).name} can open` }), el("code", { className: "letter", textContent: JSON.stringify(letter) }));
 }
 
 const emptyEnvelope = () => el("div", {}, el("p", { textContent: "Nothing yet" }), el("ol", { className: "points blank", "aria-hidden": "true" }, ...Array.from({ length: 8 }, () => el("li"))));

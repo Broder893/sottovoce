@@ -5,11 +5,12 @@ import { follow } from "./app/follow.js";
 import { startGuard } from "./app/guard.js";
 import { startLedger } from "./app/ledger.js";
 import { openPicker, prefill, startPanel } from "./app/panel.js";
+import { limitPharmacies } from "./app/pharmacies.js";
 import { RequestLog } from "./app/request-log.js";
 import { search } from "./app/search.js";
 
 const log = new RequestLog();
-window.fetch = log.wrap(window.fetch.bind(window)); // before the runtime loads
+window.fetch = log.wrap(limitPharmacies(window.fetch.bind(window))); // before the runtime loads
 
 let engine = null;
 

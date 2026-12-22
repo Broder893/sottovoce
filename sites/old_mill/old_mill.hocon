@@ -75,7 +75,7 @@ How to work:
             # Private values that go back to the calling site. No model sees them.
             "allow": {
                 "to_upstream": {
-                    "sly_data": ["sealed_answer_old_mill", "reservation"]
+                    "sly_data": ["sealed_answer_old_mill", "reservation", "reservation_ends"]
                 }
             },
             "tools": [

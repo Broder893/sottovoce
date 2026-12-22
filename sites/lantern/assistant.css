@@ -46,3 +46,9 @@
 #agent-app .ns-settings-body button { padding: 9px 14px; border-radius: var(--radius); font: 600 14px var(--ns-font); }
 #agent-app .ns-devtoggle { border: 1px solid var(--ns-muted); background: transparent; color: var(--ns-fg); }
 #agent-app .ns-key-help { border-radius: var(--radius); }
+
+/* Easy to press with a thumb, in the site's own menu too */
+@media (max-width: 800px) {
+  #agent-app :is(button, summary) { min-height: 44px; }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; }
+}

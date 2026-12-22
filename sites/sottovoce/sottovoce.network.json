@@ -62,7 +62,8 @@
         },
         "to_upstream": {
           "sly_data": [
-            "reservation"
+            "reservation",
+            "reservation_ends"
           ]
         }
       },
@@ -102,7 +103,8 @@
         },
         "from_downstream": {
           "sly_data": [
-            "reservation"
+            "reservation",
+            "reservation_ends"
           ]
         }
       },

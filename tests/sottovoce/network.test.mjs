@@ -24,6 +24,7 @@ const SHOPS = PHARMACIES.map((p) => p.id);
 const SEARCH = "Please answer the sealed search that comes with this request, and tell me today's opening hours.";
 const RESERVE = "Please reserve the sealed item that comes with this request. The visitor will check it in your window.";
 const LINE = "OM-7K2F9Q · Old Mill Chemist · collect by Wed 23 Dec, 11:00 GMT";
+const ENDS = "2099-12-23T11:00:00.000Z";
 
 /** ScriptedModel plays one tool call per reply. A step {together: [...]} plays several. */
 class Model extends ScriptedModel {
@@ -66,12 +67,13 @@ async function send(page, text, steps, { partner, decline = [] } = {}) {
         const { id } = PHARMACIES.find((p) => url === `${p.origin}/${p.id}`);
         requests.push({ id, request });
         page.search.noteAsked(id, Object.keys(request.sly_data));
+        for (const key of Object.keys(request.sly_data)) page.search.noteReceived(id, key);
         return partner(id, request);
       },
     }),
   };
   const result = await runAgent(ctx, ctx.frontMan, text, null, []);
-  page.search.endMessage(ctx.slyData.reservation);
+  page.search.endMessage(ctx.slyData);
   return { llm, cards, requests, slyData: ctx.slyData, result };
 }
 
@@ -170,7 +172,7 @@ test("a whole reservation: sealed to the chosen pharmacy, and the code reaches o
     assert.deepEqual([id, opened.name], ["old_mill", "Methylphenidate"]);
     const reserved = await (await page.pharmacies.call(shop, "reserve", { letter, when: opened.when })).json();
     assert.equal(reserved.ok, true);
-    return { result: "Collect it by Wed 23 Dec, 11:00 GMT.", slyData: { reservation: LINE } };
+    return { result: "Collect it by Wed 23 Dec, 11:00 GMT.", slyData: { reservation: LINE, reservation_ends: ENDS } };
   };
   const turn = await send(page, "Reserve item 2 at Old Mill Chemist.", [
     { tool: "reservation_desk", arguments: { request: "Reserve item 2 at old_mill." } },
@@ -181,7 +183,7 @@ test("a whole reservation: sealed to the chosen pharmacy, and the code reaches o
   ], { partner });
   assert.deepEqual(turn.cards.map((c) => c.requestText), [RESERVE]);
   assert.equal(turn.slyData.reservation, LINE);
-  assert.deepEqual(page.search.reservations, [{ id: "methylphenidate-18", pharmacy: "old_mill", text: LINE }]);
+  assert.deepEqual(page.search.reservations, [{ id: "methylphenidate-18", pharmacy: "old_mill", text: LINE, ends: Date.parse(ENDS), ended: false }]);
   assertNoMedicine(turn);
   assert.doesNotMatch(JSON.stringify(turn.llm.calls), /7K2F9Q|ephemeral|"letter"/);
 });

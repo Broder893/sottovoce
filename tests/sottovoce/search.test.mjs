@@ -13,7 +13,15 @@ const withoutNames = (value) => {
   assert.doesNotMatch(text, /tablets|inhaler|patches|prolonged/i);
 };
 
+const HOUR = 3_600_000;
 const LINE = "OM-7K2F9Q · Old Mill Chemist · collect by Wed 23 Dec, 11:00 GMT";
+const KEPT = { reservation: LINE, reservation_ends: new Date(Date.now() + 2 * HOUR).toISOString() };
+/** Old Mill's window confirmed, and its network handed the code back. */
+function giveCode(search) {
+  search.noteWindow("old_mill", true);
+  search.noteWritten("old_mill", Object.keys(KEPT));
+  search.endMessage(KEPT);
+}
 
 test("each pharmacy's answer opens to what its stock says", async () => {
   const page = await startSearch(FOCUS, INHALER, SUGAR, PATCH);
@@ -74,13 +82,13 @@ test("the list is locked from the sealing until the message ends", async () => {
   refused();
   await sealing;
   refused();
-  search.endMessage(undefined, true);
+  search.endMessage({}, true);
   assert.equal(search.add(INHALER).ok, true);
   search.remove(INHALER);
   await searchAt(page);
   assert.ok((await handOver(search, "old_mill", 1)).sealed);
   refused();
-  search.endMessage(undefined);
+  search.endMessage();
   assert.equal(search.remove(FOCUS).ok, true);
 });
 
@@ -163,7 +171,8 @@ test("without a usable public key nothing is reserved, and the visitor can try a
   const page = await startSearch(FOCUS);
   await searchAt(page, undefined, (slyData) => (slyData.sealed_answer_old_mill.publicKey = "AAAA"));
   assert.match((await handOver(page.search, "old_mill", 1)).reason, /Nothing was reserved/);
-  assert.equal(page.search.endMessage(undefined, true), null);
+  page.search.endMessage({}, true);
+  assert.deepEqual(page.search.lost, []);
   await searchAt(page);
   assert.ok((await handOver(page.search, "old_mill", 1)).sealed);
 });
@@ -172,88 +181,162 @@ test("the code stays on the page, and the agents get only the status", async () 
   const page = await startSearch(FOCUS);
   await searchAt(page);
   await handOver(page.search, "old_mill", 1);
-  page.search.noteWindow("old_mill", true);
-  page.search.noteWritten("old_mill", ["reservation"]);
-  assert.equal(page.search.endMessage(LINE), null);
+  giveCode(page.search);
   page.search.beginMessage();
-  page.search.endMessage(LINE); // the chat keeps the line, so later messages end with it too
+  page.search.endMessage(KEPT); // the chat keeps the line, so later messages end with it too
   assert.equal(page.search.reservations.length, 1);
   assert.deepEqual(page.search.status().reservations, [{ item: 1, pharmacy: "old_mill", status: "reserved" }]);
   assert.doesNotMatch(JSON.stringify(page.search.status()), /7K2F9Q/);
   assert.match((await handOver(page.search, "old_mill", 1)).reason, /already reserved/);
-  page.search.endMessage(LINE);
+  page.search.endMessage(KEPT);
   page.search.remove(FOCUS);
   assert.equal(page.search.status().reservations[0].item, null);
   withoutNames(page.search.sent);
 });
 
-/** The message fails after the letter went out, in one of the ways the page can see. */
-const FAILURES = {
-  "the whole message failed": (search) => search.endMessage(undefined, true),
-  "the message failed after the code came back": (search) => {
-    search.noteWritten("old_mill", ["reservation"]);
-    return search.endMessage("OM-111111 · an earlier line the chat kept", true);
-  },
-  "the pharmacy's agent failed": (search) => {
-    search.noteWindow("old_mill", true);
-    search.noteFailed("old_mill");
-    return search.endMessage(undefined);
-  },
-  "the code is not a short text": (search) => {
-    search.noteWindow("old_mill", true);
-    search.noteWritten("old_mill", ["reservation"]);
-    return search.endMessage({ code: "x" });
-  },
-  "another pharmacy wrote a code too": (search) => {
-    search.noteWindow("old_mill", true);
-    search.noteWritten("old_mill", ["reservation"]);
-    search.noteWritten("lantern", ["reservation"]);
-    return search.endMessage(LINE);
-  },
-};
-for (const [name, fail] of Object.entries(FAILURES)) {
-  test(`a lost code is said, and the same letter gets it back: ${name}`, async () => {
+test("a reservation is over when its hold ends, and the item can be reserved again", async () => {
+  const page = await startSearch(FOCUS);
+  await searchAt(page);
+  const letter = await handOver(page.search, "old_mill", 1);
+  giveCode(page.search);
+  page.clock.time = HOUR;
+  assert.equal(page.search.isReserved("old_mill", FOCUS), true);
+  page.clock.time = 2 * HOUR;
+  assert.equal(page.search.isReserved("old_mill", FOCUS), false);
+  assert.deepEqual(page.search.reservations.map((r) => r.ended), [true]);
+  assert.match(page.search.status().reservations[0].status, /^ended/);
+  const again = await handOver(page.search, "old_mill", 1);
+  assert.notDeepEqual(again, letter, "a new letter, for a new hold");
+});
+
+test("an end that is missing, unreadable or another pharmacy's does not end a reservation", async () => {
+  for (const [ends, writer] of [[undefined, "old_mill"], [{ at: 1 }, "old_mill"], ["2020-01-01T00:00:00Z", "lantern"]]) {
     const page = await startSearch(FOCUS);
     await searchAt(page);
-    const letter = await handOver(page.search, "old_mill", 1);
-    const { code } = await (await page.pharmacies.call("old_mill", "reserve", { letter, when: "now" })).json();
-    assert.equal(fail(page.search)?.id, "old_mill");
-    assert.equal(page.search.isUnsure("old_mill", FOCUS), true);
+    await handOver(page.search, "old_mill", 1);
+    page.search.noteWritten("old_mill", ["reservation"]);
+    page.search.noteWritten(writer, ["reservation_ends"]);
+    page.search.endMessage({ reservation: LINE, reservation_ends: ends });
+    assert.deepEqual(page.search.reservations.map((r) => r.ended), [false]);
+  }
+});
+
+/** The window may have confirmed, and then the code does not reach the page. */
+const LOSSES = {
+  "the message failed after the window": (search) => search.endMessage({}, true),
+  "the message failed after the code came back": (search) => {
+    search.noteWritten("old_mill", ["reservation"]);
+    search.endMessage({ reservation: "OM-111111 · an earlier line the chat kept" }, true);
+  },
+  "the pharmacy's agent failed": (search) => search.endMessage(),
+  "the code is not a short text": (search) => {
+    search.noteWritten("old_mill", ["reservation"]);
+    search.endMessage({ reservation: { code: "x" } });
+  },
+  "another pharmacy wrote a code too": (search) => {
+    search.noteWritten("old_mill", ["reservation"]);
+    search.noteWritten("lantern", ["reservation"]);
+    search.endMessage(KEPT);
+  },
+};
+/** Reserve at Old Mill's server, and lose the code. */
+async function loseCode(page, lose = LOSSES["the pharmacy's agent failed"]) {
+  await searchAt(page);
+  const letter = await handOver(page.search, "old_mill", 1);
+  const { code } = await (await page.pharmacies.call("old_mill", "reserve", { letter, when: "now" })).json();
+  page.search.noteWindow("old_mill", true);
+  lose(page.search);
+  return { letter, code };
+}
+const lost = ({ search }) => search.lost.map((l) => `${l.id} at ${l.pharmacy}`);
+
+for (const [name, lose] of Object.entries(LOSSES)) {
+  test(`a lost code is said, and the same letter gets it back: ${name}`, async () => {
+    const page = await startSearch(FOCUS);
+    const { letter, code } = await loseCode(page, lose);
+    assert.deepEqual(lost(page), [`${FOCUS} at old_mill`]);
     assert.equal(page.search.reservations.length, 0);
     assert.match(page.search.status().reservations[0].status, /may be holding it/);
+    withoutNames(page.search.status());
     // The list can change and be searched again, even at a pharmacy that no longer lists it.
     page.search.add(INHALER);
     await searchAt(page, ["harbour_street"]);
     const again = await handOver(page.search, "old_mill", 1);
     assert.deepEqual(again, letter);
     assert.equal((await (await page.pharmacies.call("old_mill", "open", again)).json()).code, code);
-    page.search.noteWindow("old_mill", true);
-    page.search.noteWritten("old_mill", ["reservation"]);
-    assert.equal(page.search.endMessage(LINE), null);
-    assert.equal(page.search.isUnsure("old_mill", FOCUS), false);
+    giveCode(page.search);
+    assert.deepEqual(lost(page), []);
     assert.equal(page.search.reservations.length, 1);
   });
 }
 
-test("a no in the pharmacy's window is not a lost code, whatever fails next", async () => {
+test("a lost code outlives the results and the list, and needs neither to be asked for again", async () => {
+  const page = await startSearch(FOCUS);
+  const { letter } = await loseCode(page);
+  page.search.remove(FOCUS);
+  assert.deepEqual(lost(page), [`${FOCUS} at old_mill`]);
+  assert.equal(page.search.status().reservations[0].item, null);
+  page.search.add(INHALER);
+  page.search.add(FOCUS);
+  assert.deepEqual(await handOver(page.search, "old_mill", 2), letter);
+});
+
+test("a lost code stays lost until the pharmacy has read the letter and holds nothing", async () => {
+  const page = await startSearch(FOCUS);
+  await loseCode(page);
+  await page.search.reserve({ pharmacy: "old_mill", item: 1 }); // sealed, then declined on the card
+  page.search.endMessage();
+  await handOver(page.search, "old_mill", 1); // its window could not check, so it said nothing
+  page.search.endMessage({}, true);
+  assert.deepEqual(lost(page), [`${FOCUS} at old_mill`]);
+  await handOver(page.search, "old_mill", 1); // the normal confirm screen, then Cancel
+  page.search.noteWindow("old_mill", false);
+  page.search.endMessage();
+  assert.deepEqual(lost(page), []);
+});
+
+test("nothing is lost when the window said no, or never got that far", async () => {
   const page = await startSearch(FOCUS);
   await searchAt(page);
   for (const failed of [false, true]) {
     await handOver(page.search, "old_mill", 1);
     page.search.noteWindow("old_mill", false);
-    if (failed) page.search.noteFailed("old_mill");
-    assert.equal(page.search.endMessage(undefined, failed), null);
+    page.search.endMessage({}, failed);
+    await handOver(page.search, "old_mill", 1);
+    page.search.noteWindow("lantern", true); // not the one reserved at
+    page.search.endMessage({}, failed);
+    assert.deepEqual(lost(page), []);
   }
-  await page.search.reserve({ pharmacy: "old_mill", item: 1 }); // sealed, then declined on the card
-  assert.equal(page.search.endMessage(undefined, true), null);
-  assert.equal(page.search.isUnsure("old_mill", FOCUS), false);
+});
+
+test("what the pharmacies received: only what their own code got, and who can open it", async () => {
+  const { search } = await startSearch(FOCUS);
+  search.beginMessage();
+  await search.seal();
+  search.noteAsked("old_mill");
+  search.noteAsked("old_mill", ["sealed_searches"]);
+  search.noteAsked("lantern");
+  assert.deepEqual(search.sent, [], "handed to an agent, which has not used it yet");
+  assert.equal(search.noteReceived("old_mill", "sealed_searches"), true);
+  assert.equal(search.noteReceived("old_mill", "sealed_reservation"), false);
+  assert.equal(search.noteReceived("lantern", "sealed_searches"), false);
+  assert.deepEqual(search.sent.map((s) => [s.pharmacy, s.points.length]), [["old_mill", 8]]);
+
+  const page = await startSearch(FOCUS);
+  await searchAt(page);
+  page.search.beginMessage();
+  await page.search.reserve({ pharmacy: "old_mill", item: 1 });
+  page.search.noteAsked("lantern", ["sealed_reservation"]); // a confused agent
+  page.search.noteReceived("lantern", "sealed_reservation");
+  const { pharmacy, reader } = page.search.sent.at(-1);
+  assert.deepEqual([pharmacy, reader], ["lantern", "old_mill"]);
 });
 
 test("a kept letter is sealed again when the pharmacy has a new key", async () => {
   const page = await startSearch(FOCUS);
   await searchAt(page);
   const letter = await handOver(page.search, "old_mill", 1);
-  page.search.endMessage(undefined);
+  page.search.endMessage();
   page.pharmacies = (await startSearch()).pharmacies;
   await searchAt(page);
   const again = await handOver(page.search, "old_mill", 1);

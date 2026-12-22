@@ -1,7 +1,8 @@
-// The dark side: the picker, the numbered list, the results and the reservations.
+// The dark side: the picker, the numbered list, the results, the reservations and the lost codes.
 import { CATALOGUE } from "../kit/catalogue.js";
-import { $, el, redraw, time } from "./dom.js";
+import { $, el, redraw, shortTime } from "./dom.js";
 import { findNames } from "./names.js";
+import { findPharmacy } from "./pharmacies.js";
 import { MAX_ITEMS, search } from "./search.js";
 
 const AVAILABILITY = { now: "In stock now", tomorrow: "Can be ordered for tomorrow", not_listed: "Not listed", silent: "No answer", not_asked: "Not asked" };
@@ -80,6 +81,7 @@ function pick(medicine) {
   const { ok, reason, cleared } = search.add(medicine.id);
   toggleOptions(false);
   if (ok) $("medicine").value = "";
+  if (cleared) hideNews();
   note(!ok ? reason : cleared ? "Your list changed, so the earlier results were cleared. Ask again." : `Added as item ${search.list.length}.`);
 }
 
@@ -87,6 +89,7 @@ function remove({ id, item }) {
   const last = item === search.list.length;
   const { ok, reason, cleared } = search.remove(id);
   if (!ok) return note(reason);
+  if (cleared) hideNews();
   note([`Item ${item} removed.`, last ? "" : "The items after it have new numbers.", cleared ? "The earlier results were cleared, because they used the old list." : ""].filter(Boolean).join(" "));
   $("medicine").focus();
 }
@@ -107,82 +110,132 @@ function showList() {
 
 function resultRow(medicine, row) {
   const availability = row.answered ? row.items[medicine.item - 1].availability : row.asked ? "silent" : "not_asked";
-  const [key, unsure] = [`${row.pharmacy}-${medicine.item}`, search.isUnsure(row.pharmacy, medicine.id)];
+  const key = `${row.pharmacy}-${medicine.item}`;
   const shop = el("span", { className: "shop", textContent: row.name });
-  if (row.hours) shop.append(el("small", { textContent: row.hours }));
+  if (row.hours) shop.append(el("small", { textContent: `At ${shortTime(row.at)}: ${row.hours[0].toLowerCase()}${row.hours.slice(1)}` }));
   const line = el("li", { className: availability }, shop, el("span", { className: "state", textContent: AVAILABILITY[availability] }));
   if (search.isReserved(row.pharmacy, medicine.id)) line.append(el("span", { className: "reserved", textContent: "Reserved", tabIndex: -1, "data-key": key }));
-  else if (unsure || availability === "now" || availability === "tomorrow") {
+  else if (availability === "now" || availability === "tomorrow") {
     const ask = `Reserve item ${medicine.item} at ${row.name}.`;
     line.append(el("button", { type: "button", onclick: () => say(ask), "aria-label": ask, "data-key": key }, "Reserve"));
   }
-  if (unsure) line.append(el("p", { className: "unsure", textContent: mayHold(row) }));
   return line;
 }
-
-const mayHold = ({ name }) => `${name} may be holding it. Press Reserve again: you will get the same code, not a second pack.`;
 
 function showResults() {
   const rows = search.results();
   const { list, reservations } = search;
   $("results").hidden = !rows;
-  redraw($("results-rows"), [rows, reservations, rows && list.map((m) => rows.map((r) => search.isUnsure(r.pharmacy, m.id)))], () => !rows ? [] : [
+  redraw($("results-rows"), [rows, reservations], () => !rows ? [] : [
     ...list.map((m) => el("section", {},
       el("h3", {}, el("span", { className: "tag", textContent: `item ${m.item}` }), ` ${m.name} `, el("small", { textContent: m.form })),
       el("ul", {}, ...rows.map((row) => resultRow(m, row))))),
-    el("p", { className: "small", textContent: `Opened on this page at ${time(latest(rows))}. “Not listed” is all a pharmacy's answer says: it never gives a reason.` }),
+    el("p", { className: "small", textContent: "“Not listed” is all a pharmacy's answer says: it never gives a reason." }),
   ]);
 }
 
-const latest = (rows) => Math.max(...rows.map((r) => r.at));
+const medicineText = (id) => {
+  const { name, form } = CATALOGUE.find((m) => m.id === id);
+  return `${name}, ${form}`;
+};
 
 function showReservations() {
   const { reservations } = search;
   $("reservations").hidden = reservations.length === 0;
-  $("their-time").textContent = `At the pharmacy it is now ${time(Date.now())}.`;
-  redraw($("tickets"), reservations, () => reservations.toReversed().map(({ id, text }) => {
+  redraw($("tickets"), reservations, () => reservations.toReversed().map(({ id, text, ended }) => {
     const [code, ...rest] = text.split(" · ");
-    const { name, form } = CATALOGUE.find((m) => m.id === id);
-    return el("div", { className: "ticket" },
+    return el("div", { className: ended ? "ticket ended" : "ticket" },
+      ...(ended ? [el("p", {}, el("strong", { textContent: "This hold has ended" }))] : []),
       el("p", { className: "code", textContent: code }),
-      el("p", { textContent: `${name}, ${form}` }),
+      el("p", { textContent: medicineText(id) }),
       el("p", { textContent: rest.join(" · ") }));
   }));
 }
 
+function showLost() {
+  const { lost } = search;
+  $("lost").hidden = lost.length === 0;
+  redraw($("lost-rows"), lost, () => lost.map(({ id, pharmacy }) => {
+    const { name } = findPharmacy(pharmacy);
+    return el("div", { className: "ticket" },
+      el("p", {}, el("strong", { textContent: medicineText(id) })),
+      el("p", { textContent: `${name} may be holding it.` }),
+      el("button", { type: "button", onclick: () => reserveAgain(id, name), "aria-label": `Reserve again at ${name}: ${medicineText(id)}`, "data-key": `${pharmacy}-${id}` }, "Reserve again"));
+  }));
+}
+
+/** The list may have changed since: the item goes back on it, because the assistant needs a number. */
+function reserveAgain(id, name) {
+  const missing = chat.ready();
+  if (missing) return note(missing);
+  const item = () => search.list.find((m) => m.id === id)?.item;
+  const { reason } = item() ? {} : search.add(id);
+  if (reason) return note(reason);
+  say(`Reserve item ${item()} at ${name}.`);
+}
+
 let watching;
-/** Say that something arrived. While its heading is out of view, a bar in the chat points to it. */
+/** Take away the bar that points to something new. */
+export function hideNews() {
+  watching?.disconnect();
+  $("news").hidden = true;
+}
+
+/** A new message starts, so what was said about the last one goes. */
+export function clearNews() {
+  hideNews();
+  note("");
+}
+
+/** Say that something arrived. Until its first block has been in view, a bar in the chat points to it. */
 function arrived(section, text, button) {
+  hideNews();
   note(text);
-  const title = $(section).querySelector("h2");
   $("news-text").textContent = text;
   $("news-show").textContent = button;
   $("news-show").onclick = () => {
+    const title = $(section).querySelector("h2");
+    hideNews();
     title.scrollIntoView();
     title.focus({ preventScroll: true });
   };
-  watching?.disconnect();
-  watching = new IntersectionObserver(([{ isIntersecting: seen }]) => {
-    $("news").hidden = seen;
-    if (seen) watching.disconnect();
-  }, { rootMargin: "-50px 0px -120px" }); // below the labels, and with something under it
-  watching.observe(title);
+  watching = new IntersectionObserver(([{ intersectionRatio: seen }]) => {
+    if (seen > 0.98) return hideNews();
+    const messages = $("ns-msgs");
+    const atEnd = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 40;
+    $("news").hidden = false;
+    if (atEnd) messages.scrollTop = messages.scrollHeight; // the bar takes some of their room
+  }, { rootMargin: "-50px 0px 0px", threshold: 0.99 }); // below the labels
+  watching.observe($(section).querySelector("section, .ticket"));
 }
 
-let [openedAt, tickets] = [0, 0];
+/** What to say when results arrive: what was found, and which pharmacies are missing from it. */
+export function resultsText(items, rows) {
+  const pharmacies = (n) => count(n, "pharmacy", "pharmacies");
+  const [answered, silent, skipped] = [rows.filter((r) => r.answered), rows.filter((r) => r.asked && !r.answered).length, rows.filter((r) => !r.asked).length];
+  if (skipped === rows.length) return "No pharmacy was asked.";
+  if (answered.length === 0) return "No pharmacy answered. Try again later.";
+  const found = items.map((item) => `item ${item} at ${pharmacies(answered.filter((r) => r.items[item - 1].availability !== "not_listed").length)}`);
+  return [
+    `Results are in: ${found.join(", ")}.`,
+    silent && `${pharmacies(silent)} did not answer.`,
+    skipped && `${pharmacies(skipped)} ${skipped === 1 ? "was" : "were"} not asked.`,
+  ].filter(Boolean).join(" ");
+}
+
+const known = { results: 0, reservations: 0, lost: 0 }; // when, or how many
+function isNew(what, value) {
+  if (value <= known[what]) return false;
+  known[what] = value;
+  return true;
+}
+
 function announce() {
-  const { list, reservations } = search;
-  const rows = search.results();
-  if (!rows) $("news").hidden = true;
-  if (rows && latest(rows) !== openedAt) {
-    openedAt = latest(rows);
-    const found = list.map(({ item }) => `item ${item} at ${count(rows.filter((r) => r.answered && r.items[item - 1].availability !== "not_listed").length, "pharmacy", "pharmacies")}`);
-    arrived("results", `Results are in: ${found.join(", ")}.`, "Show them");
-  }
-  if (reservations.length !== tickets) {
-    tickets = reservations.length;
-    arrived("reservations", "Reserved. Your code is in your private list.", "Show it");
-  }
+  const { list, reservations, lost } = search;
+  const rows = search.results() ?? [];
+  if (isNew("results", Math.max(0, ...rows.map((r) => r.at)))) arrived("results", resultsText(list.map((m) => m.item), rows), "Show them");
+  if (isNew("reservations", reservations.length)) arrived("reservations", "Reserved. Your code is in your private list.", "Show it");
+  if (isNew("lost", Math.max(0, ...lost.map((l) => l.lostAt)))) arrived("lost", "No code came back, so a pack may be on hold. Your private list says what to do.", "Show it");
 }
 
 /** Ask through the chat. What is missing is said next to the button that was pressed. */
@@ -210,8 +263,6 @@ export function openPicker() {
   showOptions();
 }
 
-export const warnLostCode = (pharmacy) => note(mayHold(pharmacy));
-
 export function startPanel(sendToChat) {
   chat = sendToChat;
   const box = $("medicine");
@@ -223,11 +274,14 @@ export function startPanel(sendToChat) {
   $("ask").addEventListener("click", askAll);
   // The list stays in view beside the chat. When it is taller than the window, its end does.
   new ResizeObserver(([{ target }]) => target.style.setProperty("--height", `${target.offsetHeight}px`)).observe($("stay"));
-  search.addEventListener("change", () => {
+  const show = () => {
     showList();
     showResults();
     showReservations();
+    showLost();
     announce();
-  });
+  };
+  search.addEventListener("change", show);
+  setInterval(show, 30_000); // a hold ends while the page is open
   showList();
 }

@@ -26,11 +26,13 @@
 
 .rw-next { padding-left: 20px; }
 /* A problem takes the place of the list, so that the buttons stay in view. */
-.rw-next:has(+ .rw-problem:not([hidden])) { display: none; }
+.rw-next:has(+ .rw-buttons > .rw-problem:not([hidden])) { display: none; }
 .rw-next li + li { margin-top: 4px; }
 .rw-problem { padding: 10px 14px; border-left: 5px solid var(--focus); background: var(--surface); font-weight: 600; }
 
 .rw-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.rw-buttons > p { flex: 1 0 100%; margin: 0; }
+.rw-buttons > p:empty { position: absolute; } /* no gap before the time is nearly up */
 .rw-button { padding: 13px 24px; border: 2px solid var(--rw-action, var(--primary)); border-radius: var(--radius); background: var(--rw-action, var(--primary)); color: var(--rw-action-ink, #fff); font: 700 16px var(--font); cursor: pointer; }
 .rw-button:hover { filter: brightness(1.12); }
 .rw-quiet { background: transparent; color: var(--ink); border-color: var(--muted); }
@@ -39,7 +41,10 @@
 
 @media (max-width: 480px) {
   .rw-head, .rw-main, .rw-foot { padding-inline: 18px; }
-  .rw-button { flex: 1 1 100%; }
+  .rw-facts > div { display: block; }
+  /* Always in view, with what went wrong and the time left, because that time is limited. */
+  .rw-buttons { position: sticky; bottom: 0; gap: 10px; padding: 10px 0; background: var(--paper); }
+  .rw-button { flex: 1 1 auto; padding-inline: 12px; }
   .rw-medicine { font-size: min(1.7rem, 7vw); }
   .rw-code { font-size: min(2rem, 8vw); }
 }
