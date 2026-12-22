@@ -177,6 +177,18 @@ test("without a usable public key nothing is reserved, and the visitor can try a
   assert.ok((await handOver(page.search, "old_mill", 1)).sealed);
 });
 
+test("a message carries a reservation from its sealing to its end", async () => {
+  const page = await startSearch(FOCUS);
+  await searchAt(page);
+  page.search.beginMessage();
+  await page.search.seal();
+  assert.equal(page.search.reserving, false, "a search opens no window");
+  await handOver(page.search, "old_mill", 1);
+  assert.equal(page.search.reserving, true);
+  giveCode(page.search);
+  assert.equal(page.search.reserving, false);
+});
+
 test("the code stays on the page, and the agents get only the status", async () => {
   const page = await startSearch(FOCUS);
   await searchAt(page);

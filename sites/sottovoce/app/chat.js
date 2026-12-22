@@ -38,8 +38,14 @@ export const needsKey = (engine) => !engine.mockLLM && !engine.publisherFundedLL
 /** A card asks the visitor something: name it, and move the focus there unless they are busy elsewhere. */
 function onCard(card) {
   const title = card.querySelector(".ns-consent-title");
-  // The runtime stops waiting for a window after 2 minutes, but its button would still open one.
-  if (card.classList.contains("ns-action-window")) setTimeout(() => card.querySelector('[data-d="cancel"]')?.click(), 110_000);
+  if (card.classList.contains("ns-action-window")) {
+    // Only a reservation needs a window. Elsewhere the runtime offers one because the pharmacy's
+    // hidden frame did not load, and waiting for the visitor would hold up the other answers.
+    // It stops waiting after 2 minutes, but the card's button would still open a window.
+    const cancel = () => card.querySelector('[data-d="cancel"]')?.click();
+    if (!search.reserving) return cancel();
+    setTimeout(cancel, 110_000);
+  }
   card.setAttribute("role", "group");
   card.setAttribute("aria-label", title.textContent);
   const { activeElement: at } = document;

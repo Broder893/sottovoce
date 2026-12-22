@@ -51,6 +51,11 @@ export class PrivateSearch extends EventTarget {
     return this.#message.locked;
   }
 
+  /** This message carries a reservation. */
+  get reserving() {
+    return this.#message.reserving !== null;
+  }
+
   /** Returns {ok, cleared}: cleared is true when earlier results no longer fit the list. */
   add(id) {
     if (!findMedicine(id)) return refuse("This medicine is not in the catalogue.");
@@ -151,7 +156,7 @@ export class PrivateSearch extends EventTarget {
   // ---- For the agents
 
   status() {
-    const state = ({ lostAt, ended }) => (lostAt ? "no code came back: the pharmacy may be holding it, and reserving it again gives the same code" : ended ? "ended: the pharmacy no longer holds it" : "reserved");
+    const state = ({ lostAt, ended }) => (lostAt ? "no code came back: the pharmacy may be holding it. Reserving it again is safe: a pack still on hold keeps its code" : ended ? "ended: the pharmacy no longer holds it" : "reserved");
     return {
       ok: true,
       items: this.#picks.length,

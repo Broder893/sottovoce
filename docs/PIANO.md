@@ -17,15 +17,15 @@ Le date sono una proposta: spostale in base agli esami.
 
 ## 2. I siti (24-29 dicembre)
 - [x] Server della farmacia (`kit/pharmacy-server.js`): scorte, risposta cifrata, prenotazione, limite di frequenza; stesso codice in locale e per Cloudflare (su Cloudflare vero si prova nella fase 4)
-- [ ] Pagina di Sottovoce: riquadro privato, risultati, guardia della chat, "What the AI read"
-- [ ] Tre farmacie dallo stesso kit, con aspetto diverso
+- [x] Pagina di Sottovoce: riquadro privato, risultati, guardia della chat, "What the AI read"
+- [x] Tre farmacie dallo stesso kit, con aspetto diverso
 
 ## 3. Gli agenti (30 dicembre - 3 gennaio)
-- [ ] Rete di Sottovoce e delle farmacie con la skill ufficiale
-- [ ] Prenotazione nella finestra della farmacia
-- [ ] Test automatico: cerca il nome della medicina in tutto ciò che riceve il modello
+- [x] Rete di Sottovoce e delle farmacie con la skill ufficiale
+- [x] Prenotazione nella finestra della farmacia
+- [x] Test automatico: cerca il nome della medicina in tutto ciò che riceve il modello
 - [ ] Provato con un modello vero: trovata, non trovata, rifiuto, farmacia spenta
-- [ ] `npm run check` passa
+- [x] `npm run check` passa (modello simulato; resta solo l'avviso HTTPS, che sparisce online)
 
 ## 4. Online (4-6 gennaio)
 - [ ] Verificato il limite di CPU di Cloudflare: una risposta cifrata costa circa 21 ms sul Mac

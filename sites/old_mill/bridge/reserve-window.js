@@ -227,7 +227,7 @@ class ReserveWindow {
         el("p", { className: "rw-small", textContent: "Say this code at the counter" }),
         el("p", { className: "rw-code", textContent: code }),
         facts([["Collect by", collectBy], ["Where", SHOP.address]])),
-      el("p", { textContent: "Your Sottovoce page keeps it too, where the AI cannot read it." }),
+      el("p", { textContent: "Your Sottovoce page should show it too, where the AI cannot read it." }),
       closes,
       el("div", { className: "rw-buttons" }, back, ...(left > READ_MS ? [keep] : [])));
   }
