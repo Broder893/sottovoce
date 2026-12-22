@@ -24,7 +24,8 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] Rete di Sottovoce e delle farmacie con la skill ufficiale
 - [x] Prenotazione nella finestra della farmacia
 - [x] Test automatico: cerca il nome della medicina in tutto ciò che riceve il modello
-- [ ] Provato con un modello vero: trovata, non trovata, rifiuto, farmacia spenta
+- [x] Provato con un modello vero: trovata, non trovata, rifiuto, farmacia spenta. Modello aperto Qwen3.5 9B in locale, anche in italiano
+- [ ] Ripetuto con il fornitore predefinito (Otari, `alibaba/qwen3.8-flash`) e una chiave vera: chiamate dal browser, tempi sotto i 90 s, costo
 - [x] `npm run check` passa (modello simulato; resta solo l'avviso HTTPS, che sparisce online)
 
 ## 4. Online (4-6 gennaio)
