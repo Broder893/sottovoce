@@ -8,8 +8,9 @@
 //   data-sottovoce     a link to the site that may reserve here
 //
 // Each bar has --from and --to, in hours after midnight. <html> gets data-open and --now.
+import { hourNow, week } from "./hours.js";
+import { pharmacyInfo } from "./pharmacy.js";
 import { SHOP } from "./shop.js";
-import { hourNow, pharmacyInfo, week } from "./pharmacy.js";
 
 const all = (selector) => document.querySelectorAll(selector);
 
@@ -43,7 +44,7 @@ function dayColumn(day) {
 }
 
 function draw() {
-  const now = new Date();
+  const now = Date.now();
   const facts = { ...SHOP, ...pharmacyInfo(now) };
   facts.hoursToday = unbroken(facts.hoursToday);
   for (const node of all("[data-fill]")) {
@@ -51,7 +52,7 @@ function draw() {
     if (node.textContent !== text) node.textContent = text; // so that a status region speaks only on a change
     if (node.dataset.fill === "phone" && node.tagName === "A") node.href = `tel:${SHOP.phone}`;
   }
-  const days = week(now);
+  const days = week(now, SHOP);
   for (const [selector, make] of [["[data-week]", dayGroup], ["[data-bars]", dayColumn]]) {
     for (const node of all(selector)) {
       node.replaceChildren(...days.map(make));
@@ -59,7 +60,7 @@ function draw() {
     }
   }
   document.documentElement.toggleAttribute("data-open", facts.open);
-  document.documentElement.style.setProperty("--now", hourNow(now));
+  document.documentElement.style.setProperty("--now", hourNow(now, SHOP));
 }
 
 for (const list of all("[data-services]")) {

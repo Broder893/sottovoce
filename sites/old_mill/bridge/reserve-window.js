@@ -1,16 +1,16 @@
 // The window where a visitor reserves: the only place where this pharmacy shows the medicine's
 // name. The bridge opens it on this origin when Sottovoce's assistant asks. What goes back to
-// that assistant is the day and the time. The code goes back as sly_data, which no model reads.
+// that assistant is when to collect it. The code goes back as sly_data, which no model reads.
+import { collection, openState, shortTime } from "../hours.js";
 import { SHOP } from "../shop.js";
-import { openState, showTime } from "../pharmacy.js";
 import { post } from "./api.js";
 
-const HOLD_MS = 2 * 3_600_000; // as in the pharmacy's server
-const READ_MS = 10_000; // how long the code stays up before the visitor is back in the chat
+const READ_MS = 60_000; // how long the code stays up before the visitor is back in the chat
+const OPEN_MS = 160_000; // the runtime closes this window and drops its answer after 180 s
 
 export const reserveAction = () => ({
   name: "reserve_sealed_item",
-  description: "Reserve the sealed item that came with this request. This pharmacy's own window opens, where the visitor sees what it is and confirms or cancels, so ask nothing first and do not ask them to confirm. Takes no input. Returns once they have decided: with ok true it is on hold, with the day and until when; with ok false nothing is reserved and the reason says why. The code is shown privately to the visitor.",
+  description: "Reserve the sealed item that came with this request. This pharmacy's own window opens, where the visitor sees what it is and confirms or cancels, so ask nothing first and do not ask them to confirm. Takes no input. Returns once they have decided: with ok true it is on hold, and collectBy says until when; with ok false nothing is reserved and the reason says why. The code is shown privately to the visitor.",
   effect: "irreversible",
   availability: "bridge",
   callerOrigins: SHOP.callers,
@@ -32,6 +32,7 @@ function el(tag, props, ...children) {
   node.append(...children);
   return node;
 }
+const detail = (text) => el("span", { className: "rw-detail", textContent: text });
 const facts = (rows) =>
   el("dl", { className: "rw-facts" }, ...rows.map(([term, ...value]) => el("div", {}, el("dt", { textContent: term }), el("dd", {}, ...value))));
 
@@ -43,14 +44,16 @@ class ReserveWindow {
     this.unsure = false; // true from Confirm until the server answers
     this.result = new Promise((resolve, reject) => Object.assign(this, { resolve, reject }));
     window.addEventListener("pagehide", () => this.leave());
+    this.endsAt = Date.now() + OPEN_MS;
+    setTimeout(() => this.leave(), OPEN_MS);
     this.frame();
     this.check();
   }
 
-  /** End the action with what is known now. Also runs when the visitor just closes the window. */
+  /** End the action with what is known now. Also runs when the visitor just closes the window, or at its time limit. */
   leave() {
     if (this.held) this.resolve(this.held);
-    else if (this.unsure) this.reject(new Error(`The pharmacy's server did not answer after the visitor confirmed. Phone ${SHOP.phone} to ask if it is on hold.`));
+    else if (this.unsure) this.reject(new Error(`The pharmacy's server did not answer after the visitor confirmed, so the item may be on hold. Reserving it again gives the same code, not a second pack. Or phone ${SHOP.phone}.`));
     else this.resolve({ ok: false, reason: this.refusal ?? "The visitor did not confirm. Nothing was reserved." });
   }
 
@@ -97,37 +100,35 @@ class ReserveWindow {
       item = { ok: false, reason: "Our server did not answer. Try again in a moment." };
     }
     this.busy = false;
-    if (item.ok) this.ask(item);
+    if (item.code) this.done(item);
+    else if (item.ok) this.ask(item);
     else this.refuse(item.reason);
   }
 
-  ask({ name, form, when }) {
-    const today = when === "now";
-    const shop = openState();
-    const openThroughout = shop.open && openState(new Date(Date.now() + HOLD_MS)).open;
+  ask({ name, form, when, heldUntil }) {
+    const now = Date.now();
     this.when = when;
-    this.day = today ? "today" : "tomorrow";
     this.problem = el("p", { className: "rw-problem", hidden: true });
     this.problem.setAttribute("role", "alert");
     this.confirmButton = this.button("Confirm reservation", () => this.confirm());
     this.cancelButton = this.button("Cancel", () => this.leave(), "rw-button rw-quiet");
     this.show(
       "Reserve this item?",
-      el("p", { className: "rw-asked" }, "Sottovoce, at ", el("strong", { textContent: this.caller }), ", asked us for you. The request was sealed: only this pharmacy could open it."),
+      el("p", { className: "rw-asked" }, "Sottovoce, at ", el("strong", { textContent: this.caller }), ", sent us this sealed. Only we could open it."),
       el("section", { className: "rw-label", ariaLabel: "What you are reserving" },
         el("p", { className: "rw-medicine", textContent: name }),
         el("p", { className: "rw-form", textContent: form }),
         facts([
-          ["Collect", el("strong", { textContent: today ? "Today" : "Tomorrow" }), today ? ", from our shelves" : ", when our order arrives"],
-          ["We hold", today ? "One pack, for 2 hours" : "Your place on the order, for 2 hours"],
-          ["Where", SHOP.address, el("span", { className: "rw-hours", textContent: shop.text })],
+          ["Collect by", el("strong", { textContent: shortTime(Date.parse(heldUntil), SHOP) }), detail("2 hours of opening time. Closed hours do not count.")],
+          when === "now"
+            ? ["One pack", "In stock now"]
+            : ["One pack", `Ordered for tomorrow. Ready from ${shortTime(collection(when, now, SHOP).from, SHOP)}`],
+          ["Where", SHOP.address, detail(openState(now, SHOP).text)],
         ])),
-      ...(openThroughout ? [] : [el("p", { className: "rw-note", textContent: "We are closed for part of those 2 hours. Check the time above first." })]),
       el("ul", { className: "rw-next" },
-        el("li", { textContent: today
-          ? "Bring your prescription. The pharmacist checks it at the counter."
-          : "Bring your prescription in those 2 hours. We order when we have seen it." }),
-        el("li", { textContent: "Your chat gets a code and the time. It never gets the name above." })),
+        el("li", { textContent: "Bring your prescription. The pharmacist checks it at the counter." }),
+        el("li", { textContent: "Your Sottovoce page gets a code. The AI gets only the time." }),
+        el("li", { textContent: "You have two and a half minutes. After that, nothing is reserved." })),
       this.problem,
       el("div", { className: "rw-buttons" }, this.confirmButton, this.cancelButton),
     );
@@ -172,21 +173,22 @@ class ReserveWindow {
   }
 
   done({ code, heldUntil }) {
-    const until = showTime(heldUntil);
+    const collectBy = shortTime(Date.parse(heldUntil), SHOP);
     this.held = {
       ok: true,
       pharmacy: SHOP.name,
-      when: this.day,
-      heldUntil: until,
+      collectBy,
       note: "The code is shown privately to the visitor.",
-      sly_data: { reservation: `${code} · ${SHOP.name} · collect ${this.day} · held until ${until}` },
+      sly_data: { reservation: `${code} · ${SHOP.name} · collect by ${collectBy}` },
     };
+    const left = Math.min(READ_MS, this.endsAt - Date.now());
+    const closes = left === READ_MS ? "in one minute" : `in ${Math.max(1, Math.round(left / 1000))} seconds`;
     this.show("Reserved",
       el("section", { className: "rw-label", ariaLabel: "Your reservation" },
         el("p", { className: "rw-small", textContent: "Say this code at the counter" }),
         el("p", { className: "rw-code", textContent: code }),
-        facts([["Collect", this.day === "today" ? "Today" : "Tomorrow"], ["Held until", until], ["Where", SHOP.address]])),
-      el("p", { textContent: "Your chat shows the code too, in a private note that the AI cannot read. This window closes by itself." }),
+        facts([["Collect by", collectBy], ["Where", SHOP.address]])),
+      el("p", { textContent: `Your Sottovoce page keeps this code too, where the AI cannot read it. This window closes ${closes}.` }),
       el("div", { className: "rw-buttons" }, this.button("Back to the chat", () => this.leave())));
     setTimeout(() => this.leave(), READ_MS);
   }

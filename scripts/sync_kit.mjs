@@ -6,13 +6,17 @@
 //   every pharmacy   all of kit/pharmacy-site/. In .hocon and .json files __SHOP__, __NAME__
 //                    and __PRIMARY__ come from the site's own shop.js, and pharmacy.hocon is
 //                    renamed after its network. shop.js, index.html and styles.css are the site's.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+//
+// kit/copies.json lists what was copied into each site. A file that is listed there and is no
+// longer shared gets removed from the site. A file that is not listed is the site's own.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ROOT, SKILL } from "./lib.mjs";
 
 const PATIENT_FILES = ["sealed-search.js", "catalogue.js"];
 const TEMPLATE = join(ROOT, "kit/pharmacy-site");
+const RECORD = join(ROOT, "kit/copies.json");
 
 const filesIn = (folder) =>
   existsSync(folder)
@@ -50,10 +54,20 @@ export async function syncKit(site, { check = false } = {}) {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, bytes);
   }
-  for (const f of filesIn(join(folder, "runtime"))) {
-    if (files.has(`runtime/${f}`)) continue;
-    stale.push(`runtime/${f}`);
-    if (!check) rmSync(join(folder, "runtime", f));
+  const copies = existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, "utf8")) : {};
+  for (const path of copies[site.network] ?? []) {
+    const target = join(folder, path);
+    if (files.has(path) || !existsSync(target)) continue;
+    stale.push(path);
+    if (check) continue;
+    rmSync(target);
+    if (readdirSync(dirname(target)).length === 0) rmdirSync(dirname(target));
+  }
+  copies[site.network] = [...files.keys()].sort();
+  const record = `${JSON.stringify(copies, null, 1)}\n`;
+  if (!existsSync(RECORD) || readFileSync(RECORD, "utf8") !== record) {
+    stale.push("kit/copies.json");
+    if (!check) writeFileSync(RECORD, record);
   }
   return stale;
 }

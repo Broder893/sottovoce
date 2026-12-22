@@ -1,7 +1,8 @@
 // What other sites' assistants can do here, through the action bridge. The two sealed actions get
 // and return their values as sly_data, which no model reads.
-import { SHOP } from "../shop.js";
+import { openState } from "../hours.js";
 import { infoAction } from "../pharmacy.js";
+import { SHOP } from "../shop.js";
 import { post } from "./api.js";
 import { reserveAction } from "./reserve-window.js";
 
@@ -26,7 +27,7 @@ async function answerSearch(args, { slyData }) {
     return {
       ok: true,
       note: "The sealed answer is on its way to the visitor's page. Only that page can open it.",
-      sly_data: { [`sealed_answer_${SHOP.shop}`]: answer },
+      sly_data: { [`sealed_answer_${SHOP.shop}`]: { ...answer, hours: openState(Date.now(), SHOP).text } },
     };
   } catch {
     return { ok: false, reason: "The pharmacy's server did not answer. Try again in a moment." };

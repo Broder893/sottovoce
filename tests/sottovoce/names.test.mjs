@@ -1,9 +1,9 @@
 // The chat check: what it must stop, and the ordinary sentences it must let through.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CATALOGUE } from "../kit/catalogue.js";
-import { checkMessage } from "../app/guard.js";
-import { countNames, findNames, replaceNames } from "../app/names.js";
+import { CATALOGUE } from "../../sites/sottovoce/kit/catalogue.js";
+import { checkMessage } from "../../sites/sottovoce/app/guard.js";
+import { countNames, findNames, replaceNames } from "../../sites/sottovoce/app/names.js";
 import { ORDINARY } from "./ordinary.mjs";
 
 const NAMED = {
@@ -14,14 +14,14 @@ const NAMED = {
   Furosemide: ["furosemide", "frusemide", "furosemid", "furosamide", "furosémide"],
   "Insulin glargine": ["insulin glargine", "insulin", "glargine", "insuline", "my insulins", "Insulin-Glargine"],
   Lamotrigine: ["lamotrigine", "lamotrigin", "lamotragine", "lamotrigina"],
-  Levothyroxine: ["levothyroxine", "levothyroxin", "levotiroxina", "lévothyroxine", "thyroxine", "levo thyroxine", "levothiroxine"],
+  Levothyroxine: ["levothyroxine", "levothyroxin", "levotiroxina", "lévothyroxine", "thyroxine", "L-thyroxin", "levo thyroxine", "levothiroxine"],
   Lisdexamfetamine: ["lisdexamfetamine", "lisdexamphetamine", "lisdexanfetamine", "dexamfetamine", "lis dex amfetamine"],
-  "Lithium carbonate": ["lithium", "lithium carbonate", "litium", "lithum"],
+  "Lithium carbonate": ["lithium", "lithium carbonate", "litium", "lithum", "litio", "carbonato di litio"],
   Metformin: ["metformin", "metformine", "metfromin", "meformin", "met formin", "metformin's", "METFORMIN"],
   Methotrexate: ["methotrexate", "metotrexate", "methotrexat", "metho-trexate"],
   Methylphenidate: ["methylphenidate", "methylfenidate", "metilfenidato", "methyl phenidate", "methylphenidat", "metylphenidate", "methylphenidates", "methyl phen idate", "méthylphénidate", "Methyl-Phenidate"],
   Quetiapine: ["quetiapine", "quetiapin", "quietapine", "quetiapina"],
-  Salbutamol: ["salbutamol", "salbutomol", "salbutamal", "salbutamols"],
+  Salbutamol: ["salbutamol", "salbutomol", "salbutamal", "salbutamols", "albuterol", "albuterool"],
   Semaglutide: ["semaglutide", "semaglutid", "semaglutida", "semiglutide"],
   Sertraline: ["sertraline", "sertralin", "setraline", "sertralina"],
   "Emtricitabine/tenofovir": ["emtricitabine", "tenofovir", "emtricitabine/tenofovir", "tenofavir"],
@@ -62,8 +62,8 @@ test("a message is rewritten only when every medicine in it has one number", () 
 });
 
 test("the exact count finds names, parts of names and ids, and nothing else", () => {
-  for (const { id, name } of CATALOGUE) {
-    assert.ok(countNames(`x ${name.toUpperCase()} y`) >= 1, name);
+  for (const { id, name, also = [] } of CATALOGUE) {
+    for (const spelling of [name, ...also]) assert.ok(countNames(`x ${spelling.toUpperCase()} y`) >= 1, spelling);
     assert.ok(countNames(id) >= 1, id);
   }
   assert.equal(countNames("Insulin glargine and lithium\ncarbonate"), 2);

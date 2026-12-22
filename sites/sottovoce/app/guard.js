@@ -24,6 +24,7 @@ export function startGuard(root, { list, onStopped, openPicker }) {
     $("guard-text").textContent = text;
     $("guard-open").hidden = !offer;
     $("guard").hidden = false;
+    $("guard").scrollIntoView({ block: "nearest" });
   };
   const stop = (event, fields) => {
     $("guard").hidden = true;

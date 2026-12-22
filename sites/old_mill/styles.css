@@ -51,8 +51,8 @@ address { font-style: normal; font-weight: 600; }
 .door { position: relative; padding: 74px 26px 40px; border: 9px solid var(--deep); border-top-width: 14px; border-bottom: 0; background: linear-gradient(var(--deep) 0 0) 0 100% / 100% 74px no-repeat, #2c5a49; }
 [data-open] .door { background-color: #f1f7f3; }
 /* The sign hangs from a nail by two cords. */
-.sign { position: relative; padding: 20px 14px; background: var(--deep); border: 3px solid var(--brass); color: #fff; text-align: center; }
-[data-open] .sign { background: #a3262a; }
+.sign { position: relative; padding: 20px 14px; background: #a3262a; border: 3px solid var(--brass); color: #fff; text-align: center; }
+[data-open] .sign { background: #fff; color: var(--primary); }
 .sign::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 60px; height: 60px; border: solid var(--brass); border-width: 2px 0 0 2px; transform: translate(-50%, 34px) rotate(45deg); z-index: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
 .status { font-size: 1.32rem; font-weight: 750; line-height: 1.3; text-wrap: balance; }
 .sign p + p { margin-top: 10px; font-size: 15px; text-wrap: balance; }
@@ -98,9 +98,10 @@ footer p + p { max-width: 46em; margin: 8px auto 0; }
   .window svg { max-height: 210px; }
   .door { order: -1; padding: 64px 22px 30px; border-bottom: 9px solid var(--deep); background-image: none; }
   .notice { margin: 16px; padding: 20px; }
-  .pair { grid-template-columns: 1fr; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 480px) { .board { padding: 26px 22px; } }
+@media (max-width: 359px) { .board { padding: 24px 16px; } .day { flex-wrap: wrap; } .day .times { margin-left: auto; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* The reservation window (bridge/reserve-window.css) */

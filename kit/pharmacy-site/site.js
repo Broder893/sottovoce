@@ -21,7 +21,10 @@ try {
   // The runtime opens its settings when there is no key. They are long, and its first message points to them.
   const settings = root.querySelector(".ns-settings");
   if (settings) settings.open = false;
+  root.querySelector(".ns-settings-body")?.append(root.querySelector("#ns-devtoggle"));
   root.querySelector("#ns-input")?.setAttribute("aria-label", "Your question, without medicine names");
+  const messages = root.querySelector("#ns-msgs");
+  for (const [name, value] of Object.entries({ role: "log", "aria-live": "polite", "aria-label": "Conversation", tabindex: "0" })) messages.setAttribute(name, value);
 } catch (error) {
   root.replaceChildren();
   status.textContent = "The assistant could not load. Everything else on this page still works.";

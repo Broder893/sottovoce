@@ -10,21 +10,29 @@ export const MAX_ITEMS = 4;
 const refuse = (reason) => ({ ok: false, reason });
 const NOTHING_PICKED = "Nothing is picked in the private panel yet. Ask the visitor to pick a medicine there. Do not ask for its name.";
 
+/** A short line of text from a pharmacy, or null. A pharmacy can send anything. */
+const line = (value, length) => (typeof value === "string" && value.trim() && value.length <= length ? value.trim() : null);
+
+/** What the page knows about one message, from the moment it is sent until the agents are done. */
+const newMessage = () => ({
+  locked: false, // the list is sealed, so it cannot change
+  searches: null, // sly_data.sealed_searches
+  secrets: null, // one sealed-search state per pharmacy
+  asked: new Set(), // pharmacies contacted
+  writers: new Map(), // sly_data key -> the pharmacies that wrote it
+  reserving: null, // {id, pharmacy, letter, sent, mayHold}
+});
+
 export class PrivateSearch extends EventTarget {
   #picks = [];
-  #secrets = null; // one sealed-search state per pharmacy, for one message
-  #sealed = {}; // what is ready to go to each pharmacy, by sly_data key
-  #results = null; // pharmacy id -> {answered, asked, at, items}
-  #asked = new Set(); // pharmacies contacted in this message
-  #reserving = null; // the one reservation sealed in this message
-  #shownReservation;
+  #results = null; // pharmacy id -> {answered, asked, at, items, hours, publicKey}
+  #letters = new Map(); // "pharmacy id" -> {letter, publicKey, unsure}: sent, and no code came back
+  #message = newMessage();
   #now;
-  #fetch;
 
-  constructor({ now = Date.now, fetch = (...args) => globalThis.fetch(...args) } = {}) {
+  constructor({ now = Date.now } = {}) {
     super();
     this.#now = now;
-    this.#fetch = fetch;
     this.reservations = [];
     this.sent = []; // {at, pharmacy, points} or {at, pharmacy, letter}, exactly as handed over
   }
@@ -37,6 +45,10 @@ export class PrivateSearch extends EventTarget {
 
   get list() {
     return this.#picks.map((id, i) => ({ item: i + 1, ...findMedicine(id) }));
+  }
+
+  get locked() {
+    return this.#message.locked;
   }
 
   /** Returns {ok, cleared}: cleared is true when earlier results no longer fit the list. */
@@ -52,11 +64,10 @@ export class PrivateSearch extends EventTarget {
   }
 
   #setPicks(picks) {
-    const cleared = this.#results !== null || this.#secrets !== null;
+    if (this.locked) return refuse("Your list is sealed for the message on its way. Change it when the assistant has answered.");
+    const cleared = this.#results !== null;
     this.#picks = picks;
     this.#results = null;
-    this.#secrets = null;
-    this.#sealed = {};
     this.#changed();
     return { ok: true, cleared };
   }
@@ -66,51 +77,90 @@ export class PrivateSearch extends EventTarget {
     return this.#results && PHARMACIES.map((p) => ({ pharmacy: p.id, name: p.name, ...this.#results.get(p.id) }));
   }
 
+  isReserved(pharmacy, id) {
+    return this.reservations.some((r) => r.pharmacy === pharmacy && r.id === id);
+  }
+
+  /** True when this pharmacy may be holding the medicine, but no code came back. */
+  isUnsure(pharmacy, id) {
+    return this.#letters.get(`${pharmacy} ${id}`)?.unsure === true;
+  }
+
   // ---- What the runtime's trace tells the page about one message
 
   beginMessage() {
-    this.#asked.clear();
-    this.#reserving = null;
-    this.#secrets = null;
-    this.#sealed = {};
+    this.#message = newMessage();
   }
 
   /** The runtime contacted a pharmacy, and handed over these sly_data keys if it got that far. */
   noteAsked(pharmacy, keys = []) {
-    this.#asked.add(pharmacy);
-    const { sealed_searches: searches, sealed_reservation: reservation } = this.#sealed;
+    const { asked, searches, reserving } = this.#message;
+    asked.add(pharmacy);
     if (keys.includes("sealed_searches") && searches) this.sent.push({ at: this.#now(), pharmacy, points: searches[pharmacy].points });
-    if (keys.includes("sealed_reservation") && reservation) {
-      this.sent.push({ at: this.#now(), pharmacy, letter: reservation.letter });
-      this.#reserving.sent = true;
+    if (keys.includes("sealed_reservation") && reserving) {
+      this.sent.push({ at: this.#now(), pharmacy, letter: reserving.letter });
+      if (pharmacy === reserving.pharmacy) reserving.sent = true;
     }
     this.#changed();
   }
 
+  /** A pharmacy's network handed back these sly_data keys, its own or not. */
+  noteWritten(pharmacy, keys) {
+    const { writers } = this.#message;
+    for (const key of keys) writers.set(key, new Set(writers.get(key)).add(pharmacy));
+  }
+
+  /** Only this pharmacy wrote this key in this message. Siblings overwrite each other's keys. */
+  #isFrom(pharmacy, key) {
+    const writers = this.#message.writers.get(key);
+    return writers?.size === 1 && writers.has(pharmacy);
+  }
+
+  /** The pharmacy's window closed. mayHold: false when it said that nothing is reserved. */
+  noteWindow(pharmacy, mayHold) {
+    const { reserving } = this.#message;
+    if (reserving?.pharmacy === pharmacy) reserving.mayHold ||= mayHold;
+  }
+
+  /** The call to a pharmacy failed. What its window said before that counts more. */
+  noteFailed(pharmacy) {
+    const { reserving } = this.#message;
+    if (reserving?.pharmacy === pharmacy) reserving.mayHold ??= true;
+  }
+
   /**
    * The message is over. `text` is the chat's private reservation line, if it has one.
-   * Returns the pharmacy whose code may have been lost, when the message failed on the way.
+   * Returns the pharmacy that may be holding a pack, when its code did not arrive.
    */
   endMessage(text, failed = false) {
-    const reserving = this.#reserving;
+    const { reserving } = this.#message;
+    const code = !failed && reserving && this.#isFrom(reserving.pharmacy, "reservation") && line(text, 120);
     this.beginMessage();
-    let lost = null;
-    if (text && text !== this.#shownReservation) {
-      this.#shownReservation = text;
-      this.reservations.push({ id: reserving?.id, pharmacy: reserving?.pharmacy, text });
-    } else if (failed && reserving?.sent) lost = findPharmacy(reserving.pharmacy);
+    let unsure = null;
+    if (reserving?.sent) {
+      const { id, pharmacy } = reserving;
+      if (code) {
+        this.reservations.push({ id, pharmacy, text: code });
+        this.#letters.delete(`${pharmacy} ${id}`);
+      } else if (reserving.mayHold ?? failed) {
+        this.#letters.get(`${pharmacy} ${id}`).unsure = true;
+        unsure = findPharmacy(pharmacy);
+      }
+    }
     this.#changed();
-    return lost;
+    return unsure;
   }
 
   // ---- For the agents
 
   status() {
+    const item = (id) => this.#picks.indexOf(id) + 1 || null;
+    const unsure = PHARMACIES.flatMap((p) => this.#picks.filter((id) => this.isUnsure(p.id, id)).map((id) => ({ item: item(id), pharmacy: p.id, status: "no code came back: the pharmacy may be holding it, and reserving it again gives the same code" })));
     return {
       ok: true,
       items: this.#picks.length,
       results: this.#results && PHARMACIES.map((p) => this.#row(p, this.#results.get(p.id))),
-      reservations: this.reservations.map(({ id, pharmacy }) => ({ item: this.#picks.indexOf(id) + 1 || null, pharmacy, status: "reserved" })),
+      reservations: [...this.reservations.map(({ id, pharmacy }) => ({ item: item(id), pharmacy, status: "reserved" })), ...unsure],
       pharmacies: PHARMACIES.map(({ id, name, origin }) => ({ pharmacy: id, name, url: `${origin}/` })),
     };
   }
@@ -121,62 +171,75 @@ export class PrivateSearch extends EventTarget {
 
   /** Seal the list once per pharmacy, so two pharmacies cannot compare what they got. */
   async seal() {
-    const picks = this.#picks;
+    const [message, picks] = [this.#message, this.#picks];
     if (picks.length === 0) return refuse(NOTHING_PICKED);
+    message.locked = true;
     const asked = picks.flatMap((id) => [`have:${id}`, `tomorrow:${id}`]);
     const all = await Promise.all(PHARMACIES.map(async ({ id }) => [id, await sealSearch(asked, id)]));
-    if (picks !== this.#picks) return refuse("The private list changed just now, so nothing was sealed. Try once more.");
-    this.#secrets = new Map(all.map(([id, { state }]) => [id, state]));
-    this.#sealed.sealed_searches = Object.fromEntries(all.map(([id, { request }]) => [id, request]));
-    return { ok: true, items: picks.length, pharmacies: PHARMACIES.map((p) => p.id), sly_data: { sealed_searches: this.#sealed.sealed_searches } };
+    if (!message.searches) { // asked twice in one message: the first one counts
+      message.secrets = new Map(all.map(([id, { state }]) => [id, state]));
+      message.searches = Object.fromEntries(all.map(([id, { request }]) => [id, request]));
+    }
+    this.#changed();
+    return { ok: true, items: picks.length, pharmacies: PHARMACIES.map((p) => p.id), sly_data: { sealed_searches: message.searches } };
   }
 
   /** Open the pharmacies' sealed answers. Only this page can: it has the one-time secrets. */
   async open(slyData = {}) {
-    const [picks, secrets] = [this.#picks, this.#secrets];
-    if (!secrets) return refuse("There is no sealed search in this message, or the private list changed since. Seal the search and ask the pharmacies again.");
+    const [{ asked, secrets }, picks] = [this.#message, this.#picks];
+    if (!secrets) return refuse("There is no sealed search in this message. Seal the search and ask the pharmacies first.");
     const rows = await Promise.all(PHARMACIES.map(async ({ id }) => {
       try {
-        const found = new Set(await openAnswer(slyData[`sealed_answer_${id}`], secrets.get(id)));
+        const key = `sealed_answer_${id}`;
+        if (!this.#isFrom(id, key)) throw new Error("Another site wrote this answer, or nobody did.");
+        const answer = slyData[key];
+        const found = new Set(await openAnswer(answer, secrets.get(id)));
         const items = picks.map((pick, i) => ({
           item: i + 1,
           availability: found.has(`have:${pick}`) ? "now" : found.has(`tomorrow:${pick}`) ? "tomorrow" : "not_listed",
         }));
-        return [id, { answered: true, asked: true, at: this.#now(), items }];
+        return [id, { answered: true, asked: true, at: this.#now(), items, hours: line(answer.hours, 80), publicKey: answer.publicKey }];
       } catch {
-        return [id, { answered: false, asked: this.#asked.has(id), at: this.#now() }]; // no answer, or not a readable one
+        return [id, { answered: false, asked: asked.has(id), at: this.#now() }]; // no answer, or not a readable one
       }
     }));
-    if (picks !== this.#picks) return refuse("The private list changed just now, so these answers no longer fit it. Search again.");
     // A pharmacy left out this time keeps the answer it gave for the same list.
-    this.#results = new Map(rows.map(([id, row]) => [id, (!row.answered && !row.asked && this.#results?.get(id)) || row]));
+    this.#results = new Map(rows.map(([id, row]) => [id, (!row.asked && this.#results?.get(id)) || row]));
     this.#changed();
     return { ok: true, results: rows.map(([id, row]) => this.#row(findPharmacy(id), row)) };
   }
 
   /** Seal one item to one pharmacy, which alone can open it. */
   async reserve({ pharmacy, item }) {
-    const [picks, shop, id] = [this.#picks, findPharmacy(pharmacy), this.#picks[item - 1]];
-    if (picks.length === 0) return refuse(NOTHING_PICKED);
+    const [message, shop, id] = [this.#message, findPharmacy(pharmacy), this.#picks[item - 1]];
+    if (this.#picks.length === 0) return refuse(NOTHING_PICKED);
     if (!id) return refuse(`There is no item ${item} in the private panel.`);
+    if (this.isReserved(pharmacy, id)) return refuse(`Item ${item} is already reserved at ${shop.name}. The page shows the visitor the code.`);
     const row = this.#results?.get(pharmacy);
-    if (!this.#results) return refuse("There are no results for the current list. Search first, then reserve in the next message.");
-    if (!row.answered) return refuse(`${shop.name} has not answered for the current list. Search again first.`);
-    if (row.items[item - 1].availability === "not_listed") return refuse(`The last search did not find item ${item} at ${shop.name}.`);
-    if (this.#asked.has(pharmacy)) return refuse(`This message already asked ${shop.name}, and each pharmacy can be asked once per message. Ask the visitor to send the reservation as a new message.`);
-    if (this.#reserving) return refuse("One reservation per message. Ask the visitor to send the next one as a new message.");
-    const reserving = (this.#reserving = { id, pharmacy, sent: false });
-    let letter;
-    try {
-      const response = await this.#fetch(`${shop.origin}/api/key`, { credentials: "omit", cache: "no-store" });
-      letter = await sealLetter({ item: id }, (await response.json()).publicKey, pharmacy);
-    } catch {
-      if (this.#reserving === reserving) this.#reserving = null;
-      return refuse(`${shop.name} could not be reached. Nothing was reserved.`);
+    if (!this.isUnsure(pharmacy, id)) { // a pack that may be on hold can be the last one, and no longer listed
+      if (!row) return refuse("There are no results for the current list. Search first, then reserve in the next message.");
+      if (!row.answered) return refuse(`${shop.name} has not answered for the current list. Search again first.`);
+      if (row.items[item - 1].availability === "not_listed") return refuse(`The last search did not find item ${item} at ${shop.name}.`);
     }
-    if (picks !== this.#picks || this.#reserving !== reserving) return refuse("The private list changed just now. Nothing was reserved.");
-    this.#sealed.sealed_reservation = { shop: pharmacy, letter };
-    return { ok: true, pharmacy, item, sly_data: { sealed_reservation: this.#sealed.sealed_reservation } };
+    if (message.asked.has(pharmacy)) return refuse(`This message already asked ${shop.name}, and each pharmacy can be asked once per message. Ask the visitor to send the reservation as a new message.`);
+    if (message.reserving) return refuse("One reservation per message. Ask the visitor to send the next one as a new message.");
+    message.locked = true;
+    message.reserving = { id, pharmacy };
+    // The pharmacy gives the same letter the same code, so one without a code yet is sent again.
+    // Not after the pharmacy changed its key: it could no longer open it.
+    let kept = this.#letters.get(`${pharmacy} ${id}`);
+    if (!kept || (row?.publicKey && row.publicKey !== kept.publicKey)) {
+      try {
+        kept = { letter: await sealLetter({ item: id }, row.publicKey, pharmacy), publicKey: row.publicKey, unsure: false };
+      } catch {
+        message.reserving = null;
+        return refuse(`${shop.name} did not send what is needed to reserve. Nothing was reserved.`);
+      }
+      this.#letters.set(`${pharmacy} ${id}`, kept);
+    }
+    message.reserving.letter = kept.letter;
+    this.#changed();
+    return { ok: true, pharmacy, item, sly_data: { sealed_reservation: { shop: pharmacy, letter: kept.letter } } };
   }
 }
 

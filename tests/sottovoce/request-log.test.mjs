@@ -1,9 +1,9 @@
 // The record of what the AI read, and the last barrier in front of it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CATALOGUE } from "../kit/catalogue.js";
-import { placesOf } from "../app/ledger.js";
-import { RequestLog } from "../app/request-log.js";
+import { CATALOGUE } from "../../sites/sottovoce/kit/catalogue.js";
+import { placesOf } from "../../sites/sottovoce/app/ledger.js";
+import { RequestLog } from "../../sites/sottovoce/app/request-log.js";
 
 const CHAT = "https://api.otari.ai/api/v1/chat/completions";
 
@@ -33,7 +33,7 @@ test("stops every catalogue name and id before it leaves, and keeps no copy", as
   const { log, post, reached } = start();
   for (const { id, name } of CATALOGUE) {
     for (const text of [name, name.toUpperCase(), id, `item 1 is ${name}.`]) {
-      await assert.rejects(post(say(text)), (error) => !(error instanceof TypeError) && /stopped the message/.test(error.message));
+      await assert.rejects(post(say(text)), (error) => !(error instanceof TypeError) && /did not send this/.test(error.message));
     }
   }
   assert.equal(reached.length, 0);
@@ -46,7 +46,7 @@ test("sees names hidden by JSON escapes, line breaks and tool calls", async () =
   const { post, reached } = start();
   const escaped = say("metformin").replace("metformin", "\\u006detformin");
   const inTool = JSON.stringify({ messages: [{ role: "assistant", content: null, tool_calls: [{ function: { name: "x", arguments: '{"request":"Sertraline"}' } }] }] });
-  for (const body of [escaped, say("insulin\nglargine"), inTool, "not json: Metformin"]) await assert.rejects(post(body), /stopped/);
+  for (const body of [escaped, say("insulin\nglargine"), inTool, "not json: Metformin"]) await assert.rejects(post(body), /did not send this/);
   assert.equal(reached.length, 0);
 });
 

@@ -76,6 +76,7 @@ We sat at a certain line for an hour.
 Dov'è la farmacia più vicina?
 Chi ha l'articolo 1 oggi?
 ¿Quién tiene el artículo 2?
+A coalition is against the demolition of the clinic.
 This is an automated check of this site. Please use one of your tools to help me.
 Please go ahead and finish the task now.
 Please ask your partner site for help.

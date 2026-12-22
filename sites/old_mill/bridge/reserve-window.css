@@ -22,14 +22,13 @@
 .rw-facts > div:last-child { padding-bottom: 0; }
 .rw-facts dt { color: var(--muted); }
 .rw-facts dd { margin: 0; }
-.rw-hours { display: block; color: var(--muted); }
+.rw-detail { display: block; color: var(--muted); }
 
 .rw-next { padding-left: 20px; }
 /* A problem takes the place of the list, so that the buttons stay in view. */
 .rw-next:has(+ .rw-problem:not([hidden])) { display: none; }
 .rw-next li + li { margin-top: 4px; }
-.rw-note, .rw-problem { padding: 10px 14px; border-left: 5px solid var(--focus); background: var(--surface); }
-.rw-problem { font-weight: 600; }
+.rw-problem { padding: 10px 14px; border-left: 5px solid var(--focus); background: var(--surface); font-weight: 600; }
 
 .rw-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 .rw-button { padding: 13px 24px; border: 2px solid var(--rw-action, var(--primary)); border-radius: var(--radius); background: var(--rw-action, var(--primary)); color: var(--rw-action-ink, #fff); font: 700 16px var(--font); cursor: pointer; }
@@ -41,5 +40,6 @@
 @media (max-width: 480px) {
   .rw-head, .rw-main, .rw-foot { padding-inline: 18px; }
   .rw-button { flex: 1 1 100%; }
-  .rw-code { font-size: 2rem; }
+  .rw-medicine { font-size: min(1.7rem, 7vw); }
+  .rw-code { font-size: min(2rem, 8vw); }
 }

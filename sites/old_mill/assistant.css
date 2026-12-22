@@ -19,7 +19,8 @@
 #agent-app .ns-header { flex-wrap: wrap; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--ns-border); }
 #agent-app .ns-title { font-size: 17px; }
 #agent-app .ns-llmbadge { border-radius: var(--radius); font-weight: 600; }
-#agent-app .ns-devtoggle { border-radius: var(--radius); font-family: inherit; }
+/* Runtime wording for developers. #assistant-status says the same in plain words. */
+#agent-app :is(.ns-llmbadge:is(.pending, .real), .ns-action-status, .ns-arole) { display: none; }
 #agent-app [data-ns-slot="chat"] { height: 440px; }
 #agent-app [data-ns-slot="chat"] > .ns-chat { min-height: 0; border: 0; border-radius: 0; background: #fff; }
 #agent-app .ns-msgs { padding: 16px; }
@@ -43,4 +44,5 @@
 #agent-app .ns-settings-body label { color: var(--ns-fg); }
 #agent-app .ns-settings-body :is(input, select):not([type="checkbox"], [type="radio"]) { padding: 9px 10px; border-radius: var(--radius); font: 15px var(--ns-font); max-width: 100%; }
 #agent-app .ns-settings-body button { padding: 9px 14px; border-radius: var(--radius); font: 600 14px var(--ns-font); }
+#agent-app .ns-devtoggle { border: 1px solid var(--ns-muted); background: transparent; color: var(--ns-fg); }
 #agent-app .ns-key-help { border-radius: var(--radius); }

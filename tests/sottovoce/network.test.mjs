@@ -3,27 +3,27 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { ActionRegistry } from "../runtime/actions.js";
-import { AgentNetwork, validateNetwork } from "../runtime/kernel.js";
-import { buildToolTable, runAgent } from "../runtime/runner.js";
-import { TraceBus } from "../runtime/trace.js";
-import { CATALOGUE } from "../kit/catalogue.js";
-import { countNames } from "../app/names.js";
-import { findPharmacy, PHARMACIES } from "../app/pharmacies.js";
-import { registerActions } from "../site-actions.js";
+import { ActionRegistry } from "../../sites/sottovoce/runtime/actions.js";
+import { AgentNetwork, validateNetwork } from "../../sites/sottovoce/runtime/kernel.js";
+import { buildToolTable, runAgent } from "../../sites/sottovoce/runtime/runner.js";
+import { TraceBus } from "../../sites/sottovoce/runtime/trace.js";
+import { CATALOGUE } from "../../sites/sottovoce/kit/catalogue.js";
+import { countNames } from "../../sites/sottovoce/app/names.js";
+import { findPharmacy, pharmacyAt, PHARMACIES } from "../../sites/sottovoce/app/pharmacies.js";
+import { registerActions } from "../../sites/sottovoce/site-actions.js";
 import { searchAt, startSearch } from "./helpers.mjs";
 import { ScriptedModel } from "./scripted_model.mjs";
 
 const BASE = "http://127.0.0.1:8080";
 const NAME = "sottovoce";
 const file = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const config = JSON.parse(await file(`../${NAME}.network.json`));
-const manifest = JSON.parse(await file("../agent-manifest.json"));
+const config = JSON.parse(await file(`../../sites/sottovoce/${NAME}.network.json`));
+const manifest = JSON.parse(await file("../../sites/sottovoce/agent-manifest.json"));
 const network = new AgentNetwork(config, NAME);
 const SHOPS = PHARMACIES.map((p) => p.id);
 const SEARCH = "Please answer the sealed search that comes with this request, and tell me today's opening hours.";
 const RESERVE = "Please reserve the sealed item that comes with this request. The visitor will check it in your window.";
-const LINE = "OM-7K2F9Q · Old Mill Chemist · collect today · held until 16:40 GMT";
+const LINE = "OM-7K2F9Q · Old Mill Chemist · collect by Wed 23 Dec, 11:00 GMT";
 
 /** ScriptedModel plays one tool call per reply. A step {together: [...]} plays several. */
 class Model extends ScriptedModel {
@@ -48,11 +48,13 @@ async function send(page, text, steps, { partner, decline = [] } = {}) {
   const cards = [];
   const requests = [];
   page.search.beginMessage();
+  const trace = new TraceBus();
+  trace.addEventListener("event", ({ detail }) => detail.kind === "sly_data_accepted" && page.search.noteWritten(pharmacyAt(detail.peerOrigin).id, detail.keys));
   const ctx = {
     network, manifest, llm,
     actions: registry(page.search),
     baseOrigin: BASE, displayOrigin: "127.0.0.1:8080",
-    trace: new TraceBus(), slyData: {}, history: [], isTop: true, frontMan: network.findFrontMan(),
+    trace, slyData: {}, history: [], isTop: true, frontMan: network.findFrontMan(),
     composition: { remoteCalls: 0, peerCalls: new Map(), maxRemoteCalls: 4, maxCallsPerPeer: 1, agentCalls: 0, maxAgentCalls: 24, deadline: Infinity }, // as in engine.js
     confirmWebsiteActions: async () => assert.fail("no action here needs a confirmation"),
     requestConsent: async (card) => {
@@ -109,7 +111,7 @@ test("every registered action is listed, local and a read, and every website too
 });
 
 test("no published agent file names a medicine", async () => {
-  for (const path of [`../${NAME}.hocon`, `../${NAME}.network.json`, "../agent-manifest.json", "../agent-mcp.json", "../bridge/agent-manifest.json"]) {
+  for (const path of [`../../sites/sottovoce/${NAME}.hocon`, `../../sites/sottovoce/${NAME}.network.json`, "../../sites/sottovoce/agent-manifest.json", "../../sites/sottovoce/agent-mcp.json", "../../sites/sottovoce/bridge/agent-manifest.json"]) {
     assert.equal(countNames(await file(path)), 0, path);
   }
 });
@@ -126,7 +128,7 @@ test("each agent gets its own tools, and the consent card shows the whole reques
   }
 });
 
-test("a whole search: three pharmacies at once, their stock opened here, no name in sight", async () => {
+test("a whole search: three pharmacies at once, their answers opened here, no name in sight", async () => {
   const page = await startSearch("methylphenidate-18", "salbutamol-100");
   const turn = await send(page, "Who has items 1 and 2?", [{ tool: "website_seal_search" }, askAll, { tool: "website_open_answers" }, { text: "Old Mill Chemist has both today." }], { partner: counter(page) });
   assert.equal(turn.result.text, "Old Mill Chemist has both today.");
@@ -168,13 +170,13 @@ test("a whole reservation: sealed to the chosen pharmacy, and the code reaches o
     assert.deepEqual([id, opened.name], ["old_mill", "Methylphenidate"]);
     const reserved = await (await page.pharmacies.call(shop, "reserve", { letter, when: opened.when })).json();
     assert.equal(reserved.ok, true);
-    return { result: "Held until 16:40 GMT, for today.", slyData: { reservation: LINE } };
+    return { result: "Collect it by Wed 23 Dec, 11:00 GMT.", slyData: { reservation: LINE } };
   };
   const turn = await send(page, "Reserve item 2 at Old Mill Chemist.", [
     { tool: "reservation_desk", arguments: { request: "Reserve item 2 at old_mill." } },
     { tool: "website_seal_reservation", arguments: { pharmacy: "old_mill", item: 2 } },
     { tool: "old_mill", arguments: { request: RESERVE } },
-    { text: "Item 2 is reserved at Old Mill Chemist for today, until 16:40 GMT." },
+    { text: "Item 2 is reserved at Old Mill Chemist. Collect it by Wed 23 Dec, 11:00 GMT." },
     { text: "Done. The code is on the page." },
   ], { partner });
   assert.deepEqual(turn.cards.map((c) => c.requestText), [RESERVE]);

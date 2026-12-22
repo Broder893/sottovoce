@@ -1,19 +1,20 @@
 // The pharmacy's own server: the stock and the private key live here, never in the browser.
 // It takes a web Request and returns a Response, so the same code runs on Node and Cloudflare.
 //
-//   GET  /api/key       the public key patients seal reservations to
-//   POST /api/answer    a sealed search in, a sealed answer out
-//   POST /api/open      a sealed reservation in; its medicine out, for the pharmacy's own window
+//   POST /api/answer    a sealed search in; a sealed answer out, with the public key that
+//                       patients seal reservations to
+//   POST /api/open      a sealed reservation in; its medicine out, for the pharmacy's own window,
+//                       with the code when this same letter already holds a pack
 //   POST /api/reserve   {letter, when}: hold one pack. Returns a code, never the medicine's name
 //
 // Errors never say which medicine was meant: they can end up in front of a model.
 import { answerSearch, newShopKeys, openLetter } from "./sealed-search.js";
 import { findMedicine } from "./catalogue.js";
+import { collection } from "./pharmacy-site/hours.js";
 
 const MINUTE = 60_000;
-export const HOLD_MS = 120 * MINUTE;
 const WINDOW_MS = 10 * MINUTE;
-const LIMITS = { "/api/answer": 30, "/api/open": 30, "/api/reserve": 10 };
+const LIMITS = { "/api/answer": 12, "/api/open": 30, "/api/reserve": 10 };
 const MAX_HOLDS = 200;
 const MAX_BODY = 4096;
 const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // none that look alike
@@ -49,11 +50,13 @@ async function readBody(request) {
 
 export class PharmacyServer {
   /**
+   * `shop` is the public shop.js: its id, hours and time zone.
    * `storage` needs async get(key) and put(key, value), like a Durable Object's.
    * Run one instance per pharmacy: it orders reservations and counts requests.
    */
   constructor({ shop, stock, storage, now = Date.now }) {
-    for (const { id } of stock) if (!findMedicine(id)) throw new Error(`${shop}: ${id} is not in the catalogue.`);
+    for (const { id } of stock) if (!findMedicine(id)) throw new Error(`${shop.shop}: ${id} is not in the catalogue.`);
+    if (!collection("now", now(), shop)) throw new Error(`${shop.shop} never opens, so it cannot hold anything.`);
     Object.assign(this, { shop, stock, storage, now });
     this.queue = Promise.resolve();
     this.counts = new Map(); // in memory only: addresses are never stored, and go every 10 minutes
@@ -63,11 +66,6 @@ export class PharmacyServer {
   /** `client` is the visitor's address, used only to limit how often they ask. */
   async handle(request, client) {
     const { pathname, origin } = new URL(request.url);
-    if (pathname === "/api/key") {
-      if (request.method !== "GET") return refuse(405, "Use GET.", { Allow: "GET" });
-      // Public by nature, and read by the patient's page straight from this origin.
-      return json({ publicKey: (await this.keys()).publicKey }, 200, { "Access-Control-Allow-Origin": "*" });
-    }
     if (!Object.hasOwn(LIMITS, pathname)) return refuse(404, "Not found.");
     if (request.method !== "POST") return refuse(405, "Use POST.", { Allow: "POST" });
     // Browsers always send Origin with POST. Another site must go through our bridge and window.
@@ -83,7 +81,7 @@ export class PharmacyServer {
       return refuse(400, "The request is not readable.");
     }
     try {
-      if (pathname === "/api/answer") return json(await answerSearch(body, await this.listed(), this.shop));
+      if (pathname === "/api/answer") return json(await this.answer(body));
       if (pathname === "/api/open") return json(await this.open(body));
       return json(await this.reserve(body));
     } catch (error) {
@@ -144,16 +142,30 @@ export class PharmacyServer {
     });
   }
 
+  async answer(search) {
+    const answer = await answerSearch(search, await this.listed(), this.shop.shop);
+    return { ...answer, publicKey: (await this.keys()).publicKey };
+  }
+
   async read(letter) {
-    const medicine = findMedicine((await openLetter(letter, await this.keys(), this.shop))?.item);
+    const medicine = findMedicine((await openLetter(letter, await this.keys(), this.shop.shop))?.item);
     if (!medicine) throw new TypeError("Bad sealed data.");
     return medicine;
   }
 
   async open(letter) {
     const { id, name, form } = await this.read(letter);
-    const when = this.availability(id, await this.holds());
-    return when ? { ok: true, name, form, when } : { ok: false, reason: "It is no longer available here." };
+    const holds = await this.holds();
+    // Look for this letter's own hold first: it may be the one that took the last pack.
+    const held = holds.find((h) => h.key === letter.from);
+    const when = held?.when ?? this.availability(id, holds);
+    if (!when) return { ok: false, reason: "It is no longer available here." };
+    const until = held?.until ?? this.holdEnd(when);
+    return { ok: true, name, form, when, ...(held && { code: held.code }), heldUntil: new Date(until).toISOString() };
+  }
+
+  holdEnd(when) {
+    return collection(when, this.now(), this.shop).until;
   }
 
   /** `when` is what the patient saw and agreed to. The same letter twice gets the same code. */
@@ -168,7 +180,7 @@ export class PharmacyServer {
         if (!when) return { ok: false, reason: "It is no longer available here." };
         if (when !== body.when) return { ok: false, reason: "The availability changed. Check it again before reserving." };
         if (holds.length >= MAX_HOLDS) return { ok: false, reason: "This pharmacy cannot take more reservations right now." };
-        hold = { key, id, when, code: newCode(this.shop), until: this.now() + HOLD_MS };
+        hold = { key, id, when, code: newCode(this.shop.shop), until: this.holdEnd(when) };
         await this.storage.put("holds", [...holds, hold]);
       }
       return { ok: true, code: hold.code, when: hold.when, heldUntil: new Date(hold.until).toISOString() };

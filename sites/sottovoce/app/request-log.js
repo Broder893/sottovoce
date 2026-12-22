@@ -4,7 +4,7 @@
 import { countNames } from "./names.js";
 
 const CHAT = /\/chat\/completions\/?$/;
-export const STOPPED = "This page stopped the message before it left, because it contained a medicine name. Nothing was sent. Press New chat, pick the medicine in the private panel, and ask about item 1.";
+export const STOPPED = "This page did not send this to the AI, because it contained a medicine name. Press New chat, pick the medicine in the private panel, and ask about item 1.";
 
 /** All text in a JSON value, so a name split by an escaped line break is still one name. */
 function textIn(value) {

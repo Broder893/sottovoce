@@ -23,7 +23,7 @@ export function registerActions(actions, search = pageSearch) {
   });
   actions.register({
     name: "open_answers",
-    description: "Last step of a search, after the pharmacies replied. Opens their sealed answers and returns, for each pharmacy and item number, now (in stock today), tomorrow (can be ordered for tomorrow) or not_listed. answered false means that pharmacy gave no answer.",
+    description: "Last step of a search, after the pharmacies replied. Opens their sealed answers and returns, for each pharmacy and item number, now (in stock now), tomorrow (can be ordered for tomorrow) or not_listed. answered false means that pharmacy gave no answer.",
     effect: "read",
     slyData: { reads: PHARMACIES.map((p) => `sealed_answer_${p.id}`) },
     inputSchema: nothing,

@@ -1,7 +1,7 @@
 // Finds catalogue medicine names in text. findNames() allows small typos and guards what the
 // visitor types. countNames() is exact and checks what is about to leave the page, where
 // instructions and data also pass and a near miss must not stop the chat.
-// Neither knows brand names, medicines outside the catalogue or descriptions.
+// Neither knows brand names, other alphabets, medicines outside the catalogue or descriptions.
 import { CATALOGUE } from "../kit/catalogue.js";
 
 const COMMON = new Set(["carbonate"]); // says nothing by itself
@@ -10,10 +10,13 @@ const plain = (text) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCas
 // Spellings people mix up, or that other languages use: metilfenidato, levotiroxina.
 const sound = (word) => word.replace(/ph/g, "f").replace(/th/g, "t").replace(/y/g, "i").replace(/(.)\1+/g, "$1");
 
-const NAMES = [...new Set(CATALOGUE.map((m) => m.name))];
-const WORDS = NAMES.flatMap((name) =>
-  plain(name).split(/[^a-z]+/).filter((word) => !COMMON.has(word)).map((word) => ({ name, word, sound: sound(word) })));
-const EXACT = new RegExp([...NAMES.map((name) => plain(name).split(/[^a-z]+/).join("[^a-z]+")), ...WORDS.map((w) => w.word)].join("|"), "g");
+const SPELLINGS = CATALOGUE.flatMap(({ name, also = [] }) => [name, ...also].map((spelling) => ({ name, parts: plain(spelling).split(/[^a-z]+/) })));
+const WORDS = SPELLINGS.flatMap(({ name, parts }) =>
+  parts.filter((word) => !COMMON.has(word)).map((word) => ({ name, word, sound: sound(word) })));
+// A short word can sit inside an ordinary one, as litio does in "coalition". It counts only alone.
+const isShort = (word) => word.length < 6;
+const EXACT = new RegExp([...SPELLINGS.map((s) => s.parts.join("[^a-z]+")), ...WORDS.map((w) => w.word)]
+  .map((spelling) => (isShort(spelling) ? `\\b${spelling}\\b` : spelling)).join("|"), "g");
 
 /** How many single-letter slips turn one word into the other, up to `limit`; swaps count once. */
 function slips(a, b, limit) {
@@ -35,7 +38,11 @@ const allowed = (length) => (length >= 12 ? 3 : length >= 9 ? 2 : 1);
 /** The catalogue name a word stands for, or null. `parts`: how many typed words were joined. */
 function nameOf(typed, parts) {
   const heard = sound(typed);
-  for (const { name, sound: target } of WORDS) {
+  for (const { name, word, sound: target } of WORDS) {
+    if (isShort(word)) {
+      if (heard === target) return name;
+      continue;
+    }
     if (parts === 1 ? heard.includes(target) : heard === target) return name;
     const limit = parts === 1 ? allowed(target.length) : parts === 2 && target.length >= 9 ? 1 : 0;
     if (slips(heard, target, limit) <= limit || slips(heard.replace(/s$/, ""), target, limit) <= limit) return name;

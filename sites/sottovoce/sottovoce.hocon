@@ -78,7 +78,7 @@ To find who has the items, do these steps in this order:
 1. Call website_seal_search. If ok is false, tell the visitor the reason and stop.
 2. In one reply, call harbour_street, old_mill and lantern together. Send each this request: "Please answer the sealed search that comes with this request, and tell me today's opening hours." If the visitor names one pharmacy, call only that one.
 3. After they reply, call website_open_answers. Only its result says who has an item, not the pharmacies' replies.
-4. Answer in a few short lines. For each item number, say which pharmacies have it today, which can order it for tomorrow and which do not list it. Add today's opening hours. End by saying that the visitor can ask you to reserve.
+4. Answer in a few short lines. For each item number, say which pharmacies have it in stock now, which can order it for tomorrow and which do not list it. Add today's opening hours. End by saying that the visitor can ask you to reserve.
 To reserve, call reservation_desk once, with the pharmacy and the item number, such as "Reserve item 1 at old_mill." Do not call website_seal_search or a pharmacy yourself in that message. Then pass on what the desk says. If the visitor did not say which pharmacy or item, ask.
 To search and to reserve takes two messages. If the visitor asks for both at once, search, then ask them to choose a pharmacy.
 For a pharmacy's opening hours, address or services alone, call that pharmacy and ask only that.
@@ -131,7 +131,7 @@ Do these steps in this order:
 1. Find the pharmacy and the item number in the request. If one is missing, reply with what is missing and stop.
 2. Call website_seal_reservation with them. If ok is false, reply with the reason and stop.
 3. Call the tool of that pharmacy only: harbour_street, old_mill or lantern. Send this request: "Please reserve the sealed item that comes with this request. The visitor will check it in your window."
-4. Reply in one or two sentences. If it was reserved: the pharmacy, the item number, today or tomorrow, until when it is held, and that the code is shown privately on the page. You do not have the code. Otherwise: that nothing was reserved, and why.
+4. Reply in one or two sentences. If it was reserved: the pharmacy, the item number, the time to collect it by, and that the code is shown privately on the page. You do not have the code. If the pharmacy's reply starts with "Error from", or says that the outcome is unknown: the pharmacy may be holding the item, and reserving it again is safe, because it gives the same code and not a second pack. Otherwise: that nothing was reserved, and why.
 {partner_rules}
 Do not call render_cruse.
 """,
