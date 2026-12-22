@@ -6,12 +6,12 @@ Sotto i 2 minuti, pubblico su YouTube, in inglese o con sottotitoli inglesi. La 
 | --- | --- | --- |
 | 0:00 | Tu, oppure la prima schermata di Sottovoce | When a medicine runs out, you phone one pharmacy after another. And every time, you say out loud what you take. |
 | 0:11 | Prima schermata, ferma | An AI could make those calls. But then the AI company knows too. This is Sottovoce. It finds your medicine without saying the name. |
-| 0:24 | Scrivi "methylph" e scegli **18 mg** (36 mg non ce l'ha nessuno). Il cartellino "item 1" attraversa la linea | On the left, I pick my medicine. Only I can see it. On the right, the AI just gets "item 1". |
+| 0:24 | Scrivi "methylph" e scegli **18 mg** (36 mg non ce l'ha nessuno), poi "salbut". I cartellini "item 1" e "item 2" attraversano la linea | On the left, I pick my medicines. Only I can see them. On the right, the AI just gets "item 1" and "item 2". |
 | 0:36 | Due secondi sulle tre farmacie, poi "Ask the pharmacies" e tre volte "Allow" | Now my agent talks to three pharmacies. Each has its own website, agent and stock. There is no shared database, and I approve each one. |
-| 0:49 | "Show them", i risultati, "Who has it" | The pharmacies answered a question they could not read. My page opens the answers: Old Mill has it now. |
-| 0:59 | "What the AI read": cerca "methylphenidate" | Here is everything the AI read. I search for my medicine: zero times. |
-| 1:07 | "What the pharmacies received" | And this is what the pharmacies got: eight sealed points, for one medicine or for four. |
-| 1:16 | "Reserve" accanto a Old Mill, "Allow", "Open Old Mill Chemist", "Confirm reservation", "Back to the chat", il codice | Now I reserve. Only Old Mill can open the name, in its own window. I confirm, and the code comes back to me, not to the AI. |
+| 0:49 | "Show them", i risultati, "Who has it" | The pharmacies answered a question they could not read. My page opens the answers. Old Mill has both now. |
+| 0:59 | "What the AI read": cerca "methylphenidate" | Here is everything the AI read. I search for my medicine. Zero times. |
+| 1:07 | "What the pharmacies received" | This is what the pharmacies got: eight sealed points, for one medicine or for four. |
+| 1:16 | "Reserve" accanto a Old Mill, "Allow", "Open Old Mill Chemist", "Confirm reservation", "Back to the chat", il codice | Now I reserve item 1. Only Old Mill can open the name, in its own window. I confirm, and the code comes back to me, not to the AI. |
 | 1:34 | `shop.js` e `stock.js`, poi le tre farmacie | All three pharmacies use the same open source kit. A new one adds its own details, stock and style. |
 | 1:44 | Di nuovo la prima schermata. Fine a 1:52 | The pharmacies are invented. The sealed search is real, and the code is open. |
 

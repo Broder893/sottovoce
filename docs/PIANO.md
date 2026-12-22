@@ -31,6 +31,7 @@ Le date sono una proposta: spostale in base agli esami.
 ## 4. Online (4-6 gennaio)
 - [x] `npm run online`: prepara i siti con indirizzi HTTPS e intestazioni giuste (`docs/ONLINE.md`). Provato con il motore di Cloudflare in locale
 - [ ] Verificato online il limite di CPU di Cloudflare: 10 ms gratis, una risposta ne costa 3-7 nel suo motore in locale, la prima dopo una pausa 8-13
+- [x] Email personale tolta dalla cronologia dei tre branch
 - [ ] Repo pubblica con licenza e README in inglese
 - [ ] Siti HTTPS su origini diverse, con le intestazioni giuste
 - [ ] Sostituiti gli indirizzi locali
@@ -43,6 +44,7 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] Screenshot e schema (`docs/submission/images/`), con le risposte di un modello vero. Testo, traccia e immagini rivisti da tre lettori indipendenti
 - [ ] Screenshot rifatti con gli indirizzi pubblici
 - [ ] Campi mancanti del testo: indirizzi, video, frase su Otari
+- [x] Filmato di prova sui tempi della traccia (1:52, indirizzi locali, solo per esercitarsi)
 - [ ] Video registrato con la mia voce e pubblicato
 - [ ] Riletto il regolamento su Devpost, soprattutto voce e testi scritti con l'AI
 - [ ] Consegna inviata il 10 e riaperta per controllo
