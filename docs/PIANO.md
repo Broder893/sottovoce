@@ -4,7 +4,7 @@ Scadenza: **lunedì 11 gennaio 2027, ore 17:00 italiane**. Obiettivo: consegnare
 Le date sono una proposta: spostale in base agli esami.
 
 ## 0. Preparazione (22-23 dicembre)
-- [ ] `npm run setup` finisce con quattro OK
+- [x] `npm run setup` finisce con quattro OK (Chrome sostituito da Brave: `CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"`)
 - [ ] `npm run demo`: provati i due siti ufficiali collegati, con una mia chiave
 - [ ] Iscritto su Devpost; chiesto il voucher Otari (primi 100 iscritti)
 - [ ] Riletto e corretto `docs/PROGETTO.md`
