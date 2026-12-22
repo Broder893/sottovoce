@@ -1,0 +1,106 @@
+/* Harbour Street Pharmacy: signal flags. Flat blocks of flag blue, white and red, with one yellow
+   that always means "now". Square corners, wide bold type, no shadows. */
+@font-face {
+  font-family: Archivo;
+  src: url("fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+:root {
+  --font: Archivo, Arial, sans-serif;
+  --ink: #0b1f3a;
+  --muted: #4a5b73;
+  --paper: #fff;
+  --surface: #eef3f8;
+  --line: #c3cfde;
+  --primary: #0a3d9c;
+  --focus: #d7282f;
+  --yellow: #ffcf1a;
+  --radius: 0px;
+  --edge: clamp(20px, 5vw, 72px);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.55 var(--font); }
+h1, h2 { margin: 0; font-stretch: 116%; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: clamp(2.5rem, 5.6vw, 4.9rem); line-height: .98; }
+h2 { font-size: clamp(1.6rem, 2.6vw, 2.15rem); line-height: 1.1; }
+p { margin: 0; }
+a { color: var(--primary); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.demo { padding: 7px var(--edge); background: var(--ink); color: #fff; font-size: 14px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 32px; padding: 18px var(--edge); }
+.mark { display: flex; align-items: center; gap: 12px; color: var(--ink); font-size: 19px; font-weight: 700; font-stretch: 108%; text-decoration: none; }
+.top nav { display: flex; flex-wrap: wrap; gap: 4px 28px; font-weight: 500; }
+.top nav a { color: var(--ink); text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+.top nav a:hover { border-color: var(--primary); }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) 36vw; background: #dde7f3; }
+.words { display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: clamp(36px, 5vw, 72px) var(--edge); }
+.intro { max-width: 34em; font-size: 1.15rem; }
+.flags { display: grid; grid-template-rows: repeat(3, 1fr); gap: 14px; min-height: 580px; padding-block: 14px; }
+.flags .h { background: linear-gradient(90deg, #fff 50%, #d7282f 0); }
+.flags .s { background: linear-gradient(var(--primary) 0 0) center / 36% 36% no-repeat, #fff; }
+.flags .p { background: linear-gradient(#fff 0 0) center / 36% 36% no-repeat, var(--primary); }
+.now { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 2px 28px; align-items: baseline; padding: 14px 20px; background: #fff; }
+[data-open] .now { background: var(--yellow); }
+.status { font-size: 1.3rem; font-weight: 750; }
+address { display: flex; flex-wrap: wrap; gap: 4px 28px; font-style: normal; font-weight: 600; }
+
+.band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 28px clamp(32px, 6vw, 96px); padding: clamp(52px, 7vw, 96px) var(--edge); }
+.side p { margin-top: 14px; color: var(--muted); max-width: 26em; }
+
+.tides dl { margin: 0; }
+.day { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 8.5em; align-items: center; gap: 0 16px; padding: 7px 0; }
+.day dt { font-weight: 500; }
+.day dd { margin: 0; }
+.day .times { order: 3; text-align: right; font-variant-numeric: tabular-nums; }
+.day[data-today] { font-weight: 750; }
+.day[data-today] dt { font-weight: 750; }
+.today { margin-left: 8px; color: var(--muted); font-size: 14px; font-weight: 500; }
+.bar { position: relative; display: block; height: 26px; background: var(--surface); }
+/* The scale runs from 07:00 to 19:00. */
+.bar i { position: absolute; inset-block: 0; left: calc((var(--from) - 7) / 12 * 100%); right: calc((19 - var(--to)) / 12 * 100%); background: #7f9fd6; }
+[data-today] .bar i { background: var(--primary); }
+[data-today] .bar::after { content: ""; position: absolute; inset-block: -6px; width: 5px; margin-left: -2px; left: calc((clamp(7, var(--now), 19) - 7) / 12 * 100%); background: var(--yellow); outline: 1px solid var(--ink); }
+.axis { display: flex; justify-content: space-between; margin: 8px calc(8.5em * 17 / 14 + 16px) 0 calc(9.5em * 17 / 14 + 16px); color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+#services { padding-top: 0; }
+.services { margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--ink); }
+.services li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 4px 32px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.services strong { font-size: 1.12rem; font-weight: 700; }
+
+.sealed { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px clamp(32px, 6vw, 96px); padding: clamp(52px, 7vw, 92px) var(--edge); background: var(--primary); color: #fff; }
+.sealed h2 { font-size: clamp(1.9rem, 3.9vw, 3.3rem); line-height: 1.02; }
+.sealed p + p { margin-top: 16px; }
+.sealed a { color: #fff; }
+.sealed .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
+.sealed .button { padding: 13px 22px; background: #fff; color: var(--primary); font-weight: 700; text-decoration: none; }
+.sealed .button:hover { background: var(--yellow); color: var(--ink); }
+.sealed :focus-visible { outline-color: var(--yellow); }
+
+.assistant .assistant-warning { padding: 14px 16px; border-left: 6px solid #d7282f; background: var(--surface); color: var(--ink); }
+
+footer:not(.rw-foot) { display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; padding: 36px var(--edge) 48px; border-top: 3px solid var(--ink); font-size: 15px; }
+footer p + p { max-width: 46em; color: var(--muted); }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; }
+  .flags { order: -1; grid-template: 24vw / repeat(3, 1fr); gap: 8px; min-height: 0; padding: 8px 0; }
+  .band, .sealed, footer:not(.rw-foot) { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .day { grid-template-columns: 1fr auto; padding: 9px 0; }
+  .day .times { order: 0; }
+  .day .drawing { grid-column: 1 / -1; margin-top: 5px; }
+  .bar { height: 14px; }
+  .axis { margin-inline: 0; }
+  .services li { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* The reservation window (bridge/reserve-window.css) */
+.reserve-window .rw-head { background: var(--primary); color: #fff; }
+.reserve-window .rw-label { padding-top: 26px; box-shadow: inset 0 12px var(--primary); }

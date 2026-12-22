@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "harbour_street"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

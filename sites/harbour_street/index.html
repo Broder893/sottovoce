@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Harbour Street Pharmacy, Marlhaven</title>
+    <meta name="description" content="A quick, modern pharmacy by the ferry steps. Opening hours, services, and stock searches that do not reveal the medicine. An invented pharmacy, for a demo.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="page.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <p class="demo">Demo site. This pharmacy, its stock and its reservations are invented.</p>
+    <header class="top">
+      <a class="mark" href="./"><img src="favicon.svg" alt="" width="36" height="36"> Harbour Street Pharmacy</a>
+      <nav aria-label="On this page">
+        <a href="#hours">Hours</a>
+        <a href="#services">Services</a>
+        <a href="#sealed">Private stock check</a>
+        <a href="#assistant">Ask us</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="title">
+        <div class="words">
+          <h1 id="title">Off the ferry, over to the counter.</h1>
+          <p class="intro" data-fill="brandNote"></p>
+          <div class="now">
+            <p class="status" data-fill="status" role="status"></p>
+            <p>Today <span data-fill="hoursToday"></span></p>
+          </div>
+          <address>
+            <span data-fill="address"></span>
+            <a data-fill="phone" href="tel:555-0118">555-0118</a>
+          </address>
+        </div>
+        <div class="flags" role="img" aria-label="H, S and P in signal flags, for Harbour Street Pharmacy"><i class="h"></i><i class="s"></i><i class="p"></i></div>
+      </section>
+
+      <section id="hours" class="band" aria-labelledby="hours-title">
+        <div class="side">
+          <h2 id="hours-title">Seven days, early start</h2>
+          <p>Times are UK time. The yellow line is now.</p>
+        </div>
+        <div class="tides">
+          <dl data-week></dl>
+          <p class="axis" aria-hidden="true"><span>07:00</span><span>10:00</span><span>13:00</span><span>16:00</span><span>19:00</span></p>
+        </div>
+      </section>
+
+      <section id="services" class="band" aria-labelledby="services-title">
+        <h2 id="services-title" class="side">What we do</h2>
+        <ul class="services" data-services></ul>
+      </section>
+
+      <section id="sealed" class="sealed" aria-labelledby="sealed-title">
+        <h2 id="sealed-title">Ask if we have it without telling us what it is.</h2>
+        <div>
+          <p>Pick your medicine on Sottovoce and it sends us a sealed question. Our server answers without being able to read it, so we know that somebody asked and never what for.</p>
+          <p>If you then reserve, the name is sealed to us alone. You see it once more in our own window, and you confirm there.</p>
+          <p class="ways"><a class="button" data-sottovoce href="http://127.0.0.1:8080/">Search on Sottovoce</a> <span>or phone <a data-fill="phone" href="tel:555-0118">555-0118</a></span></p>
+        </div>
+      </section>
+
+      <section id="assistant" class="band assistant" aria-labelledby="assistant-title">
+        <div class="side">
+          <h2 id="assistant-title">Ask our counter assistant</h2>
+          <p>It knows our hours, services, address and phone number.</p>
+          <p class="assistant-warning"><strong>Leave medicine names out of this chat.</strong> What you write goes to the AI provider you choose. To ask about a medicine, phone us or use Sottovoce.</p>
+          <p id="assistant-status" role="status">Starting the assistant. The rest of the page works without it.</p>
+        </div>
+        <div id="agent-app"></div>
+      </section>
+    </main>
+    <footer>
+      <p><strong data-fill="name"></strong><br><span data-fill="address"></span><br><a data-fill="phone" href="tel:555-0118">555-0118</a></p>
+      <p>An invented pharmacy, made for the Sottovoce demo. Nothing here is for sale, no reservation is real, and nothing on this page is medical advice.</p>
+    </footer>
+    <noscript><p class="demo">Turn on JavaScript to see our opening hours and services, or phone 555-0118.</p></noscript>
+  </body>
+</html>

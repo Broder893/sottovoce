@@ -8,11 +8,16 @@ export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 export const SKILL = join(ROOT, ".claude/skills/agentify-website");
 export const KIT = join(ROOT, "vendor/agentic-web");
 
-/** Read the sites to work on. --demo picks the official examples. */
-export function loadSites() {
-  const demo = process.argv.includes("--demo");
+/** Every site in sites.json, built or not. --demo picks the official examples. */
+export function allSites() {
   const all = JSON.parse(readFileSync(join(ROOT, "sites.json"), "utf8"));
-  const sites = demo ? all.demo : all.sites;
+  return process.argv.includes("--demo") ? all.demo : all.sites;
+}
+
+/** The sites to work on, narrowed by `wanted`. Stops when one is not built yet. */
+export function loadSites(wanted = () => true) {
+  const demo = process.argv.includes("--demo");
+  const sites = allSites().filter(wanted);
   const missing = sites.filter((s) => !existsSync(join(ROOT, s.folder, "agent-manifest.json")));
   if (missing.length > 0) {
     console.error("Not built yet (no agent-manifest.json):");

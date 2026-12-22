@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "sottovoce",
+      "front_man": "sottovoce_guide",
+      "aliases": [
+        "sottovoce",
+        "sottovoce_guide"
+      ],
+      "url": "sottovoce"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

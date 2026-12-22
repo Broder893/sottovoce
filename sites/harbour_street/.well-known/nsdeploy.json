@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "harbour_street",
+      "front_man": "harbour_street_counter",
+      "aliases": [
+        "harbour_street",
+        "harbour_street_counter"
+      ],
+      "url": "harbour_street"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

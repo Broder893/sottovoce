@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Old Mill Chemist, Marlhaven</title>
+    <meta name="description" content="The independent chemist at the top of Mill Lane. Opening hours, services, and stock searches that do not reveal the medicine. An invented pharmacy, for a demo.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="page.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <p class="demo">Demo site. This pharmacy, its stock and its reservations are invented.</p>
+    <header class="front">
+      <div class="fascia"><h1>Old Mill Chemist</h1></div>
+      <div class="panes">
+        <div class="window">
+          <svg viewBox="0 0 360 271" role="img" aria-label="Three glass show globes in the shop window, filled with red, green and amber water">
+            <defs>
+              <path id="globe" d="M-13-150h26v44c44 13 65 44 65 80 0 17-11 26-24 26h-108c-13 0-24-9-24-26 0-36 21-67 65-80z"/>
+              <clipPath id="glass"><use href="#globe"/></clipPath>
+            </defs>
+            <g transform="translate(82 262) scale(.92)">
+              <use href="#globe" class="glass"/>
+              <path clip-path="url(#glass)" d="M-90-86h180V10H-90z" fill="#b3282d"/>
+              <use href="#globe" class="edge"/><path class="shine" d="M-56-26c0-24 11-42 30-52"/>
+              <path class="stopper" d="M-19-152h38v-9h-10l-3-22a7 7 0 0 0-12 0l-3 22h-10z"/>
+            </g>
+            <g transform="translate(278 262) scale(.92)">
+              <use href="#globe" class="glass"/>
+              <path clip-path="url(#glass)" d="M-90-86h180V10H-90z" fill="#d18a17"/>
+              <use href="#globe" class="edge"/><path class="shine" d="M-56-26c0-24 11-42 30-52"/>
+              <path class="stopper" d="M-19-152h38v-9h-10l-3-22a7 7 0 0 0-12 0l-3 22h-10z"/>
+            </g>
+            <g transform="translate(180 262) scale(1.22)">
+              <use href="#globe" class="glass"/>
+              <path clip-path="url(#glass)" d="M-90-90h180V10H-90z" fill="#1d7a4c"/>
+              <use href="#globe" class="edge"/><path class="shine" d="M-56-26c0-24 11-42 30-52"/>
+              <path class="stopper" d="M-19-152h38v-9h-10l-3-22a7 7 0 0 0-12 0l-3 22h-10z"/>
+            </g>
+            <path class="shelf" d="M-200 262h760v40h-760z"/>
+          </svg>
+        </div>
+        <div class="door">
+          <div class="sign">
+            <p class="status" data-fill="status" role="status"></p>
+            <p>Today: <span data-fill="hoursToday"></span></p>
+          </div>
+        </div>
+        <div class="window">
+          <div class="notice">
+            <p class="large" data-fill="tagline"></p>
+            <p data-fill="brandNote"></p>
+            <address><span data-fill="address"></span><br><a data-fill="phone" href="tel:555-0134">555-0134</a></address>
+          </div>
+        </div>
+      </div>
+      <nav aria-label="On this page">
+        <a href="#hours">Opening hours</a>
+        <a href="#services">At the counter</a>
+        <a href="#sealed">Asking in private</a>
+        <a href="#assistant">Assistant</a>
+      </nav>
+    </header>
+    <main>
+      <div class="pair">
+        <section id="hours" class="board" aria-labelledby="hours-title">
+          <h2 id="hours-title">Opening hours</h2>
+          <dl data-week></dl>
+          <p>Times are UK time. We close for lunch.</p>
+        </section>
+        <section id="services" aria-labelledby="services-title">
+          <h2 id="services-title">At the counter</h2>
+          <ul class="services" data-services></ul>
+        </section>
+      </div>
+
+      <section id="sealed" class="sealed" aria-labelledby="sealed-title">
+        <h2 id="sealed-title">Some things are easier not to say out loud</h2>
+        <p>You can ask whether we have a medicine without naming it. Sottovoce sends us a sealed question, and our server answers it without being able to read it.</p>
+        <p>If you decide to reserve, the name is sealed so that only this shop can open it. We show it to you once, in our own window, and you confirm there.</p>
+        <p class="ways"><a class="button" data-sottovoce href="http://127.0.0.1:8080/">Ask through Sottovoce</a> <span>or phone <a data-fill="phone" href="tel:555-0134">555-0134</a></span></p>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-title">
+        <h2 id="assistant-title">Ask the assistant</h2>
+        <p>It can tell you our hours, services, address and phone number. <strong>Please do not write a medicine's name in this chat.</strong> What you write goes to the AI provider you choose. To ask about a medicine, phone us or use Sottovoce.</p>
+        <p id="assistant-status" role="status">Starting the assistant. The rest of the page works without it.</p>
+        <div id="agent-app"></div>
+      </section>
+    </main>
+    <footer>
+      <p><strong data-fill="name"></strong>, <span data-fill="address"></span>. <a data-fill="phone" href="tel:555-0134">555-0134</a></p>
+      <p>An invented pharmacy, made for the Sottovoce demo. Nothing here is for sale, no reservation is real, and nothing on this page is medical advice.</p>
+    </footer>
+    <noscript><p class="demo">Turn on JavaScript to see our opening hours and services, or phone 555-0134.</p></noscript>
+  </body>
+</html>

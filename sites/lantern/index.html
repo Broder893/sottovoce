@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lantern Pharmacy, Marlhaven</title>
+    <meta name="description" content="The late pharmacy opposite the station. Opening hours, services, and stock searches that do not reveal the medicine. An invented pharmacy, for a demo.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="page.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <p class="demo">Demo site. This pharmacy, its stock and its reservations are invented.</p>
+    <main>
+      <section class="night" aria-labelledby="title">
+        <div class="words">
+          <p class="mark"><img src="favicon.svg" alt="" width="44" height="44"> Lantern Pharmacy</p>
+          <h1 id="title">We keep a light on.</h1>
+          <p class="status" data-fill="status" role="status"></p>
+          <p class="intro" data-fill="brandNote"></p>
+          <address><span data-fill="address"></span><br><a data-fill="phone" href="tel:555-0176">555-0176</a></address>
+          <nav aria-label="On this page">
+            <a href="#hours">Hours</a>
+            <a href="#services">After dark</a>
+            <a href="#sealed">Asking quietly</a>
+            <a href="#assistant">Assistant</a>
+          </nav>
+        </div>
+        <figure aria-hidden="true">
+          <div class="house">
+            <p class="clock"><span>14:00</span><span>17:00</span><span>20:00</span><span>23:00</span><span>02:00</span></p>
+            <div class="windows" data-bars></div>
+          </div>
+          <figcaption>One column for each day, one row for each hour. Lit windows are when we are open.</figcaption>
+        </figure>
+      </section>
+
+      <div class="pair">
+        <section id="hours" aria-labelledby="hours-title">
+          <h2 id="hours-title">Open late, every night</h2>
+          <dl data-week></dl>
+          <p class="small">Times are UK time. On Friday and Saturday we close an hour after midnight.</p>
+        </section>
+        <section id="services" aria-labelledby="services-title">
+          <h2 id="services-title">After dark</h2>
+          <ul class="services" data-services></ul>
+        </section>
+      </div>
+
+      <section id="sealed" class="sealed" aria-labelledby="sealed-title">
+        <h2 id="sealed-title">You can ask us without saying it.</h2>
+        <div>
+          <p>Sottovoce sends us your question sealed. Our server can answer whether we have the medicine, but it cannot read which one you meant, and neither can the AI in between.</p>
+          <p>Reserve it, and the name is sealed again, this time for us alone. You check it in our own window before anything is held.</p>
+          <p class="ways"><a class="button" data-sottovoce href="http://127.0.0.1:8080/">Ask through Sottovoce</a> <span>or phone <a data-fill="phone" href="tel:555-0176">555-0176</a></span></p>
+        </div>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-title">
+        <div id="agent-app"></div>
+        <div>
+          <h2 id="assistant-title">Ask the night assistant</h2>
+          <p>It knows our hours, services, address and phone number.</p>
+          <p class="assistant-warning"><strong>Keep medicine names out of this chat.</strong> What you write goes to the AI provider you choose. To ask about a medicine, phone us or use Sottovoce.</p>
+          <p id="assistant-status" role="status">Starting the assistant. The rest of the page works without it.</p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p><strong data-fill="name"></strong><br><span data-fill="address"></span><br><a data-fill="phone" href="tel:555-0176">555-0176</a></p>
+      <p>An invented pharmacy, made for the Sottovoce demo. Nothing here is for sale, no reservation is real, and nothing on this page is medical advice.</p>
+    </footer>
+    <noscript><p class="demo">Turn on JavaScript to see our opening hours and services, or phone 555-0176.</p></noscript>
+  </body>
+</html>

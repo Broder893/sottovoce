@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sottovoce: find a medicine without saying which one</title>
+  <meta name="description" content="Agents ask several pharmacies who has your medicine. Neither the AI nor the pharmacies learn which one it is.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#list">Skip to your private list</a>
+
+<main>
+  <!-- The dark half is what only the visitor sees. The light half is what others can read. -->
+  <div class="split">
+    <header class="yours bar"><a class="wordmark" href="./">Sottovoce</a></header>
+    <nav class="theirs bar" aria-label="On this page">
+      <a href="#ai-read">What the AI read</a>
+      <a href="#how">How it works</a>
+      <a href="#limits">Limits</a>
+    </nav>
+
+    <h1>
+      <span class="yours">Find a medicine</span>
+      <span class="theirs"><span class="soft">without</span> <span class="softer">saying</span> <span class="softest">which one.</span></span>
+    </h1>
+
+    <p class="yours lede">When a medicine is short, people phone one pharmacy after another and say out loud what they take.</p>
+    <div class="theirs lede">
+      <p>Typing it into a chat tells the AI provider and every site it asks. Here, all of them get “item 1”.</p>
+      <p class="source">In <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11585964/">one 2025 study</a> of 20 people with ADHD, 19 of them in the United States, 16 had called several pharmacies. It is a small study, not a general figure.</p>
+    </div>
+
+    <p class="yours side">Only you can see this</p>
+    <p class="theirs side">The AI can read this</p>
+
+    <section class="yours" id="list" aria-labelledby="list-title">
+      <h2 id="list-title">Your private list</h2>
+      <p>Pick up to 4 medicines. The names stay on this page: they are not sent to the AI and not saved. Only the numbers cross over.</p>
+
+      <div class="picker">
+        <label for="medicine">Medicine</label>
+        <input id="medicine" type="text" role="combobox" autocomplete="off" autocapitalize="none" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="medicine-options" placeholder="Start with the generic name">
+        <ul id="medicine-options" role="listbox" aria-label="Medicines" hidden></ul>
+      </div>
+
+      <ol id="picks" class="picks"></ol>
+      <p id="picks-empty" class="empty">Nothing picked yet.</p>
+
+      <button id="ask" class="ask" type="button">Ask the pharmacies</button>
+      <p id="panel-note" class="note" role="status"></p>
+
+      <div id="results" class="results" aria-live="polite"></div>
+      <div id="reservations" class="reservations" aria-live="polite"></div>
+    </section>
+
+    <section class="theirs assistant" id="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">The assistant</h2>
+      <p>Your messages, the item numbers and the results go to the AI provider you choose. You agree before it contacts each pharmacy.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, it could not load. Your list still works, and the pharmacies' own pages are linked below.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="chat"></div>
+        <div id="guard" class="guard" role="alert" hidden>
+          <p id="guard-text"></p>
+          <button id="guard-open" type="button">Open the private list</button>
+        </div>
+        <div data-ns-slot="settings"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="wide" id="ai-read" aria-labelledby="ai-read-title">
+    <div class="lead">
+      <h2 id="ai-read-title">What the AI read</h2>
+      <p class="count"><output id="name-count">0</output> <span id="name-count-text">medicine names in 0 requests</span></p>
+      <p>Every request this page's agents send to the AI model, the pharmacies' agents included, exactly as sent. Your key is in the headers, which are not shown.</p>
+      <p>The count looks for each name in this site's catalogue, yours included. Before a request leaves, the page checks it the same way and refuses to send it if it finds one. Stopped so far: <span id="stopped-count">0</span>.</p>
+      <p>It does not recognise brand names, medicines outside the catalogue or descriptions such as “my heart tablets”.</p>
+    </div>
+    <div class="log">
+      <label for="log-search">Look for any word in the requests</label>
+      <input id="log-search" type="search" autocomplete="off" spellcheck="false">
+      <p id="log-found" class="note" role="status"></p>
+      <p id="log-empty" class="empty">No request has left this page yet.</p>
+      <ol id="requests" class="requests"></ol>
+    </div>
+  </section>
+
+  <section class="wide" id="received" aria-labelledby="received-title">
+    <div class="lead">
+      <h2 id="received-title">What the pharmacies received</h2>
+      <p>Your list, sealed. There are always 8 points, whether you picked one medicine or four. The rest are random filler, and every search uses new secrets.</p>
+      <p>The page hands each pharmacy's code all three sealed lists, and it uses its own. They are sealed with different secrets, so they cannot be compared.</p>
+    </div>
+    <div id="envelopes" class="envelopes"></div>
+  </section>
+
+  <section class="wide" id="how" aria-labelledby="how-title">
+    <h2 id="how-title">How it works</h2>
+    <ol class="steps">
+      <li>You pick medicines on the dark side. The page turns each one into a point on a curve and multiplies it by a secret it uses once.</li>
+      <li>The assistant asks each pharmacy, after you agree. The sealed points travel beside the message, where the AI cannot see them.</li>
+      <li>The pharmacy's server multiplies your points and its own stock list by its own secret, and sends both back. It cannot tell what you asked for.</li>
+      <li>Your page compares the two. It learns who lists your medicines and nothing about the rest of the stock.</li>
+      <li>When you reserve, the page seals the name to that one pharmacy. You check it in the pharmacy's own window before anything is held.</li>
+    </ol>
+    <div class="table-scroll" role="region" aria-labelledby="learns-title" tabindex="0">
+      <table>
+        <caption id="learns-title">Who learns what</caption>
+        <thead><tr><th scope="col"></th><th scope="col">Your medicine</th><th scope="col">That someone asked</th><th scope="col">Your messages</th><th scope="col">Your IP address</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">The AI provider</th><td>No</td><td>Yes, and the results by number</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Pharmacies you ask</th><td>No</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">The pharmacy you reserve at</th><td><strong>Yes</strong></td><td>Yes</td><td>No</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wide" id="limits" aria-labelledby="limits-title">
+    <h2 id="limits-title">Limits</h2>
+    <ul class="limits">
+      <li>The pharmacies, their stock and the reservations are invented.</li>
+      <li>No medical advice. Prescriptions, doses and substitutions stay with your pharmacist and doctor.</li>
+      <li>A pharmacy sees the IP address and the time of whoever asks, as any website does.</li>
+      <li>Someone patient could probe a pharmacy's stock a few medicines at a time. The 8 points and a rate limit slow that down but do not make it impossible.</li>
+      <li>The chat check knows the catalogue's names and small typing errors, not every way to describe a medicine.</li>
+      <li>“What the AI read” covers requests made in this page. Code on a pharmacy's own site runs out of its sight.</li>
+      <li>The sealing follows a well-known design, but this code has had no outside review.</li>
+    </ul>
+  </section>
+
+  <section class="wide" id="pharmacies" aria-labelledby="pharmacies-title">
+    <h2 id="pharmacies-title">The pharmacies</h2>
+    <p>Three invented pharmacies, each with its own site, server and stock.</p>
+    <ul id="pharmacy-links" class="pharmacy-links">
+      <li><a href="http://localhost:8081/">Harbour Street Pharmacy</a></li>
+      <li><a href="http://localhost:8082/">Old Mill Chemist</a></li>
+      <li><a href="http://localhost:8083/">Lantern Pharmacy</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>A demonstration. Do not rely on it to find a medicine you need: call a pharmacist.</p>
+</footer>
+</body>
+</html>

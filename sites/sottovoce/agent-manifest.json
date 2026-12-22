@@ -1,0 +1,86 @@
+{
+  "brand": "Sottovoce",
+  "networks": [
+    {
+      "name": "sottovoce",
+      "front_man": "sottovoce_guide",
+      "hocon": "./sottovoce.network.json",
+      "description": "Find out which pharmacies have the medicines on your private list, and reserve one, without telling the assistant what they are.",
+      "tags": [
+        "agentified-website",
+        "pharmacy",
+        "privacy"
+      ],
+      "sample_queries": [
+        "Who has item 1?",
+        "Which pharmacies have item 1 and item 2 today, and which can order them for tomorrow?",
+        "Does Old Mill Chemist have item 1?",
+        "Reserve item 1 at Old Mill Chemist.",
+        "What are Lantern Pharmacy's opening hours today, and where is it?",
+        "Can I take item 1 together with alcohol?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081",
+    "http://localhost:8082",
+    "http://localhost:8083"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "The site calls the three pharmacies in allowed_peers, each after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "sottovoce",
+    "front_man": "sottovoce_guide",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#111d2e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "sottovoce",
+        "front_man": "sottovoce_guide",
+        "aliases": [
+          "sottovoce",
+          "sottovoce_guide"
+        ],
+        "url": "sottovoce"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_search_status",
+      "seal_search",
+      "open_answers",
+      "seal_reservation"
+    ]
+  }
+}

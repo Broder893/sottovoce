@@ -1,0 +1,45 @@
+/* The reservation window's layout, for every pharmacy, sized for the runtime's 700 by 650 popup.
+   Colours and type come from the site's styles.css, which may restyle .rw-head and .rw-label. */
+.reserve-window { display: flex; flex-direction: column; min-height: 100vh; margin: 0; font-size: 16px; line-height: 1.45; }
+.rw-head { display: flex; align-items: center; gap: 12px; padding: 12px 28px; }
+.rw-head img { width: 32px; height: 32px; }
+.rw-head p { margin: 0; font-size: 18px; font-weight: 700; }
+.rw-main { flex: 1; width: 100%; max-width: 660px; margin: 0 auto; padding: 20px 28px; }
+.rw-main > * { margin: 0 0 14px; }
+.rw-main h1 { font-size: 1.75rem; line-height: 1.15; }
+.rw-main h1:focus { outline: none; }
+.rw-asked { color: var(--muted); }
+.rw-asked strong { color: var(--ink); overflow-wrap: anywhere; }
+
+/* The pharmacy's own label: the name first, then the facts. */
+.rw-label { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.rw-label > p { margin: 0; }
+.rw-medicine { font-size: 1.7rem; font-weight: 750; line-height: 1.15; overflow-wrap: anywhere; }
+.rw-form { font-size: 1.1rem; }
+.rw-code { font-size: 2.5rem; font-weight: 800; letter-spacing: .06em; line-height: 1.2; white-space: nowrap; }
+.rw-facts { margin: 14px 0 0; }
+.rw-facts > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0 14px; padding: 6px 0; border-top: 1px solid var(--line); }
+.rw-facts > div:last-child { padding-bottom: 0; }
+.rw-facts dt { color: var(--muted); }
+.rw-facts dd { margin: 0; }
+.rw-hours { display: block; color: var(--muted); }
+
+.rw-next { padding-left: 20px; }
+/* A problem takes the place of the list, so that the buttons stay in view. */
+.rw-next:has(+ .rw-problem:not([hidden])) { display: none; }
+.rw-next li + li { margin-top: 4px; }
+.rw-note, .rw-problem { padding: 10px 14px; border-left: 5px solid var(--focus); background: var(--surface); }
+.rw-problem { font-weight: 600; }
+
+.rw-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.rw-button { padding: 13px 24px; border: 2px solid var(--rw-action, var(--primary)); border-radius: var(--radius); background: var(--rw-action, var(--primary)); color: var(--rw-action-ink, #fff); font: 700 16px var(--font); cursor: pointer; }
+.rw-button:hover { filter: brightness(1.12); }
+.rw-quiet { background: transparent; color: var(--ink); border-color: var(--muted); }
+.rw-button[aria-disabled="true"] { opacity: .6; cursor: progress; }
+.rw-foot { padding: 10px 28px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+
+@media (max-width: 480px) {
+  .rw-head, .rw-main, .rw-foot { padding-inline: 18px; }
+  .rw-button { flex: 1 1 100%; }
+  .rw-code { font-size: 2rem; }
+}

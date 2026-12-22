@@ -1,0 +1,46 @@
+/* The chat, for every pharmacy. It takes its look from the site's own variables, set on :root in
+   styles.css: --font --ink --muted --surface --line --primary --radius. White text sits on
+   --primary, so keep that at 4.5:1 or more. The chat itself is always dark text on white. */
+#agent-app {
+  --ns-font: var(--font);
+  --ns-bg: #fff;
+  --ns-fg: var(--chat-ink, var(--ink));
+  --ns-primary: var(--primary);
+  --ns-accent: var(--primary);
+  --ns-border: var(--chat-line, var(--line));
+  --ns-panelbg: #fff;
+  --ns-msgbg: var(--chat-surface, var(--surface));
+  --ns-muted: var(--chat-muted, var(--muted));
+  color: var(--ns-fg);
+  background: #fff;
+}
+#assistant-status { font-weight: 600; }
+#agent-app.ns-composed-app { border: 1px solid var(--ns-border); border-radius: var(--radius); overflow: hidden; }
+#agent-app .ns-header { flex-wrap: wrap; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--ns-border); }
+#agent-app .ns-title { font-size: 17px; }
+#agent-app .ns-llmbadge { border-radius: var(--radius); font-weight: 600; }
+#agent-app .ns-devtoggle { border-radius: var(--radius); font-family: inherit; }
+#agent-app [data-ns-slot="chat"] { height: 440px; }
+#agent-app [data-ns-slot="chat"] > .ns-chat { min-height: 0; border: 0; border-radius: 0; background: #fff; }
+#agent-app .ns-msgs { padding: 16px; }
+#agent-app .ns-msg { font-size: 16px; line-height: 1.5; overflow-wrap: break-word; }
+#agent-app .ns-inputbar { padding: 12px 16px; }
+#agent-app .ns-inputbar input { flex-basis: 180px; padding: 10px 12px; border-color: var(--ns-muted); border-radius: var(--radius); color: var(--ns-fg); background: #fff; font: 16px var(--ns-font); }
+#agent-app .ns-inputbar button { border-radius: var(--radius); font-family: inherit; font-size: 15px; }
+#agent-app #ns-newchat { color: var(--ns-fg) !important; }
+#agent-app :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* One agent works here, so its panel is one line under the chat. */
+#agent-app .ns-agents { flex-flow: row wrap; align-items: center; gap: 8px 14px; padding: 10px 16px; border: 0; border-top: 1px solid var(--ns-border); border-radius: 0; }
+#agent-app .ns-agents h3 { font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--ns-muted); }
+#agent-app .ns-anode { padding: 4px 10px; border-radius: var(--radius); }
+#agent-app .ns-anode .ns-aicon { display: none; }
+#agent-app .ns-status { margin-left: auto; }
+
+#agent-app .ns-settings { font-size: 14px; }
+#agent-app .ns-settings summary { padding: 12px 16px; font-weight: 600; color: var(--ns-fg); }
+#agent-app .ns-settings-body { padding: 0 16px 16px; }
+#agent-app .ns-settings-body label { color: var(--ns-fg); }
+#agent-app .ns-settings-body :is(input, select):not([type="checkbox"], [type="radio"]) { padding: 9px 10px; border-radius: var(--radius); font: 15px var(--ns-font); max-width: 100%; }
+#agent-app .ns-settings-body button { padding: 9px 14px; border-radius: var(--radius); font: 600 14px var(--ns-font); }
+#agent-app .ns-key-help { border-radius: var(--radius); }

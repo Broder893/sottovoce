@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lantern",
+      "front_man": "lantern_counter",
+      "aliases": [
+        "lantern",
+        "lantern_counter"
+      ],
+      "url": "lantern"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

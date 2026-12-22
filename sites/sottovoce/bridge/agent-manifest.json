@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "sottovoce"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

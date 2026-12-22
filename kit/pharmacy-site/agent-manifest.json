@@ -1,0 +1,80 @@
+{
+  "brand": "__NAME__",
+  "networks": [
+    {
+      "name": "__SHOP__",
+      "front_man": "__SHOP___counter",
+      "hocon": "./__SHOP__.network.json",
+      "description": "Ask about __NAME__'s opening hours, address, phone and services. Please leave medicine names out.",
+      "tags": [
+        "agentified-website",
+        "pharmacy",
+        "sealed-search"
+      ],
+      "sample_queries": [
+        "Are you open now, and until when?",
+        "What are your opening hours this week?",
+        "Where are you, and what is your phone number?",
+        "Which services do you offer?",
+        "How can I ask if you have my medicine without saying its name here?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This network calls no other site. Other sites may call it."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "__SHOP__",
+    "front_man": "__SHOP___counter",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "__PRIMARY__"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "__SHOP__",
+        "front_man": "__SHOP___counter",
+        "aliases": [
+          "__SHOP__",
+          "__SHOP___counter"
+        ],
+        "url": "__SHOP__"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_pharmacy_info",
+      "answer_sealed_search",
+      "reserve_sealed_item"
+    ]
+  }
+}
