@@ -11,8 +11,8 @@ Controllate il 22 dicembre 2026 aprendo i documenti. Nel testo di consegna si us
 | Una paziente di Philadelphia ha chiamato 50 farmacie in un giorno | WHYY, 24 giugno 2026: https://whyy.org/articles/philadelphia-adhd-medicine-shortage-supply-chain/ |
 
 ## Attenzione
-- Lo studio sull'ADHD ha 20 partecipanti, 19 negli Stati Uniti: dirlo sempre, non presentarlo come una statistica generale.
-- Le percentuali PGEU contano i Paesi, non le farmacie o i pazienti.
+- Lo studio sull'ADHD ha 20 partecipanti, 19 negli Stati Uniti, scelti tra chi aveva già avuto difficoltà a trovare la medicina (per sé o per un figlio): dirlo sempre, non presentarlo come una statistica generale.
+- Le percentuali PGEU contano i Paesi che hanno risposto (UE ed EFTA), non le farmacie o i pazienti.
 - Il rapporto PGEU dice sia "più del doppio" sia "quasi il doppio" rispetto al 2021: non usare quel confronto.
 - "Le farmacie tacciono per paura dei furti" non è verificato: la pagina non si apre. Non usarlo.
 - In alcuni Paesi una farmacia non può rifornirsi da un'altra (PGEU, pagina 19). Sottovoce mette in contatto il paziente con la farmacia, non sposta medicine tra farmacie.

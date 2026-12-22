@@ -39,5 +39,10 @@ Le date sono una proposta: spostale in base agli esami.
 
 ## 5. Consegna (7-10 gennaio)
 - [ ] Solo correzioni e grafica, niente funzioni nuove
-- [ ] Video, screenshot e testo in inglese
+- [x] Bozza del testo per Devpost (`docs/submission/devpost.md`) e traccia del video (`docs/submission/VIDEO.md`)
+- [x] Screenshot e schema (`docs/submission/images/`), con le risposte di un modello vero. Testo, traccia e immagini rivisti da tre lettori indipendenti
+- [ ] Screenshot rifatti con gli indirizzi pubblici
+- [ ] Campi mancanti del testo: indirizzi, video, frase su Otari
+- [ ] Video registrato con la mia voce e pubblicato
+- [ ] Riletto il regolamento su Devpost, soprattutto voce e testi scritti con l'AI
 - [ ] Consegna inviata il 10 e riaperta per controllo

@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Source of images/7-diagram.png and of the README's picture. Open it at 1440 x 960. -->
+<html lang="en"><meta charset="utf-8"><title>Who reads what</title>
+<style>
+@font-face { font-family: Atkinson; src: url("../../sites/sottovoce/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2"); font-weight: 200 800; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1440px; height: 960px; background: linear-gradient(90deg, #edf0f3 480px, #111d2e 480px 960px, #edf0f3 960px); color: #16202c; font: 24px/1.32 Atkinson, sans-serif; display: grid; grid-template: 170px repeat(4, 1fr) 20px / repeat(3, 480px); }
+body > div { padding: 22px 40px 0 44px; border-top: 1px solid #c5cdd6; position: relative; }
+.you { color: #f1f5f9; border-color: #3a4c66; }
+.head { border: 0; padding-top: 42px; }
+h2 { font-size: 34px; line-height: 1.1; letter-spacing: -.01em; }
+.head p, small { color: #4c5a69; font-size: 20px; display: block; }
+.you.head p, .you small { color: #b4c1d2; }
+b { font-weight: 650; } code { font: 21px ui-monospace, "Liberation Mono", monospace; }
+.tag { background: #b3202c; color: #fff; border-radius: 3px; padding: 1px 9px 2px; font-weight: 600; }
+.to::after { position: absolute; top: 28px; width: 40px; height: 40px; border-radius: 50%; background: #b3202c; color: #fff; font: 600 23px/40px Atkinson; text-align: center; z-index: 2; }
+.left.to::after { right: -20px; content: "←"; } .left.from::after { content: "→"; }
+.right.to::after { left: -20px; content: "→"; } .right.from::after { content: "←"; }
+</style>
+<div class="left head"><h2>The AI provider</h2><p>Thinks for the agents. Reads item numbers.</p></div>
+<div class="you head"><h2>Your page</h2><p>Where the name and the answers meet.</p></div>
+<div class="right head"><h2>The pharmacies</h2><p>Separate websites, each with its own agent and private stock.</p></div>
+
+<div class="left to">“Who has <span class="tag">item 1</span>?”</div>
+<div class="you"><small>1. You pick</small><b>Methylphenidate, 18 mg</b><br>The page turns it into points on a curve and multiplies them by a secret it uses once.</div>
+<div class="right to"><code>uX3kPq0vTz…</code><br>Always 8 sealed points, whether you picked one medicine or four.</div>
+
+<div class="left to">“Old Mill has <span class="tag">item 1</span> now. Harbour Street can order it.”</div>
+<div class="you"><small>2. The page compares</small>It multiplies the 64 by its own secret too. Points then in both lists match. The rest stays unreadable.</div>
+<div class="right to from">Your 8 points, multiplied by the pharmacy's secret, and 64 of its own: its stock and filler.</div>
+
+<div class="left to from">“Reserve <span class="tag">item 1</span> at Old Mill.”</div>
+<div class="you"><small>3. You reserve</small>The page seals the name with Old Mill's public key.</div>
+<div class="right to"><b>Old Mill alone</b> can open it. It shows you the name in its own window, and you confirm there.</div>
+
+<div class="left to">“Held until 14:37.”<br><small>No name, no code.</small></div>
+<div class="you"><small>4. You get the code</small><code>OM-53PFAR</code><br>Shown on your side of the page only.</div>
+<div class="right to from">The pharmacy holds one pack for 2 hours of opening time.</div>
+<div></div><div class="you"></div><div></div>
+</html>

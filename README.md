@@ -1,6 +1,6 @@
 # Sottovoce
 
-**Find a medicine without telling anyone what you take.**
+**Find a medicine without saying which one.**
 
 When a medicine is in short supply, patients call one pharmacy after another and say out loud
 what they need. Sottovoce asks for them. It is a set of independent websites, one for the
@@ -14,10 +14,14 @@ patient and one per pharmacy, whose agents work together in the patient's browse
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
 The pharmacies, their stock and the reservations are invented. Sottovoce gives no medical advice.
 
-Status: the four sites work together on one computer, tested with a scripted model. They are not
-online yet, and no real model has been tried.
+Status: the four sites work together on one computer. A real model, an open one run locally,
+completed searches and reservations without receiving a medicine's name. The sites are not online yet.
+
+![Sottovoce after a search. On the dark side, the visitor's list with two medicines and which pharmacies have them. On the light side, the chat with the assistant.](docs/submission/images/3-results.png)
 
 ## How it works
+
+![Who reads what. The AI provider reads only item numbers. The visitor's page holds the name and compares the answers. The pharmacies get sealed points, and only the chosen one opens the name.](docs/submission/images/7-diagram.png)
 
 1. You pick medicines in a private panel. The page turns each one into a point on a curve and
    multiplies it by a secret it uses once.
@@ -25,12 +29,22 @@ online yet, and no real model has been tried.
    the private context of the agent protocol, which no model receives.
 3. The pharmacy's server multiplies your points, and its own stock, by its own secret. It cannot
    tell what you asked for.
-4. Your page compares the two and shows who has "item 1".
+4. Your page multiplies the stock points by its secret too, compares the two and shows who has "item 1".
 5. To reserve, the page seals the name to one pharmacy. You check it in that pharmacy's own window.
 
 The page also logs every request its agents send to the AI, exactly as sent, and refuses to send
 one that contains a name from the catalogue. What the design does not protect is listed under
 "Limits" on the Sottovoce page.
+
+## Try it
+
+Start the sites as below, open http://127.0.0.1:8080 and add an API key under "AI model settings".
+
+1. In the private list, pick Methylphenidate, 18 mg, and Salbutamol.
+2. Press "Ask the pharmacies" and allow the three contacts.
+3. Under item 1, press "Reserve" next to Old Mill Chemist. In the chat, press "Allow", then "Open Old
+   Mill Chemist". Confirm in the window that opens.
+4. In "What the AI read", search for "methylphenidate".
 
 ## Setup
 
@@ -56,6 +70,7 @@ Tests and checks use a scripted model instead.
 - `servers/`: each pharmacy's stock and its Cloudflare entry, which browsers never get. The stock is
   invented, so it is in this repository. A real pharmacy would keep it to itself.
 - `tests/`: the sites' tests, kept out of the served folders.
+- `docs/`: working notes, in Italian, and the submission. You do not need them to run or reuse the project.
 
 ## Licence and credits
 

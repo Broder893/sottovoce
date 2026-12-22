@@ -23,7 +23,8 @@ The example is called `fern_hill`. Use lowercase letters and underscores.
    hours and services. `callers` lists the exact Sottovoce origins that may reserve here.
 3. In `servers/fern_hill/stock.js`, change the `shop.js` path and the stock. This file stays on the
    server: never put it in `sites/`.
-4. Add the site to `sites.json`, with a free port and its `stock` file.
+4. Add the site to `sites.json`, with a free port, its `stock` file and `worker`, the name it will
+   have on Cloudflare.
 5. Make `index.html` and `styles.css` your own. Everything else in the folder is copied from the
    kit, so change it there.
 6. Run `npm run build`, `npm test` and `npm run check`.
@@ -35,5 +36,6 @@ four pharmacies is the limit there.
 
 ## Before real use
 
-This is a demonstration. The stock is a file, not a pharmacy system, the catalogue is short, and
-the code has had no outside security review.
+This is a demonstration. The stock is a file, not a pharmacy system, and the code has had no outside
+security review. Anyone can search for 4 medicines at a time, up to 12 times in 10 minutes. The
+catalogue here has 20 entries, so 5 searches are enough to learn everything a pharmacy lists.
