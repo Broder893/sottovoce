@@ -1,0 +1,34 @@
+{
+  "sites": [
+    {
+      "name": "Lakeside Five",
+      "folder": "sites/lakeside_agentified",
+      "network": "lakeside_five",
+      "host": "127.0.0.1",
+      "port": 8080
+    },
+    {
+      "name": "Iron Kestrels",
+      "folder": "sites/kestrels_agentified",
+      "network": "iron_kestrels",
+      "host": "localhost",
+      "port": 8081
+    }
+  ],
+  "demo": [
+    {
+      "name": "Tidewhistle Guesthouse (official example)",
+      "folder": "vendor/agentic-web/examples/guesthouse_agentified",
+      "network": "tidewhistle_guesthouse",
+      "host": "127.0.0.1",
+      "port": 8080
+    },
+    {
+      "name": "Marrow Point Harbor Tours (official example)",
+      "folder": "vendor/agentic-web/examples/harbor_tours_agentified",
+      "network": "marrow_point_harbor_tours",
+      "host": "localhost",
+      "port": 8081
+    }
+  ]
+}

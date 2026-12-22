@@ -1,0 +1,10 @@
+node_modules/
+vendor/
+.DS_Store
+.idea/
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+CLAUDE.local.md
+*.log
