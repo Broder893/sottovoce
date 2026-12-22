@@ -28,7 +28,8 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] `npm run check` passa (modello simulato; resta solo l'avviso HTTPS, che sparisce online)
 
 ## 4. Online (4-6 gennaio)
-- [ ] Verificato il limite di CPU di Cloudflare: una risposta cifrata costa circa 21 ms sul Mac
+- [x] `npm run online`: prepara i siti con indirizzi HTTPS e intestazioni giuste (`docs/ONLINE.md`). Provato con il motore di Cloudflare in locale
+- [ ] Verificato online il limite di CPU di Cloudflare: 10 ms gratis, una risposta ne costa 4-6 nel suo motore in locale
 - [ ] Repo pubblica con licenza e README in inglese
 - [ ] Siti HTTPS su origini diverse, con le intestazioni giuste
 - [ ] Sostituiti gli indirizzi locali

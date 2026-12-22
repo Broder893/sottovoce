@@ -28,7 +28,17 @@ export function loadSites(wanted = () => true) {
   return sites;
 }
 
-export const originOf = (s) => `http://${s.host}:${s.port}`;
+export const localOrigin = (s) => `http://${s.host}:${s.port}`;
+export function onlineOrigin(s) {
+  const { account } = JSON.parse(readFileSync(join(ROOT, "sites.json"), "utf8"));
+  if (!account) {
+    console.error('Write your workers.dev name in sites.json, as "account". See docs/ONLINE.md.');
+    process.exit(1);
+  }
+  return `https://${s.worker}.${account}.workers.dev`;
+}
+/** Where a site is: on this computer, or with --online at its public address. */
+export const originOf = process.argv.includes("--online") ? onlineOrigin : localOrigin;
 export const networkUrl = (s) => `${originOf(s)}/${s.network}`;
 
 /** Run node with these arguments, showing its output. Resolves to the exit code. */

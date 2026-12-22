@@ -21,6 +21,8 @@ Italian; write code, comments, site text, README and submission text in English.
 - `npm run build`: rebuild generated files after any `.hocon` or `agent-manifest.json` change
 - `npm run test`: Node tests with a scripted model, no key needed
 - `npm run check`: everything, including the judges' conformance check (takes minutes; stop `dev` first)
+- `npm run online`: prepare `dist/` for Cloudflare. `-- --try` serves it with Cloudflare's engine here, `-- --deploy`
+  publishes (ask first), then `npm run check -- --online`. Steps in `docs/ONLINE.md`
 
 ## Layout
 - `kit/`: what any pharmacy can reuse, explained in `kit/README.md`. `kit/sealed-search.js` is the encrypted search; tests in `kit/tests/`.

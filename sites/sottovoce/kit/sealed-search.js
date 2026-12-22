@@ -14,7 +14,8 @@
 // pharmacy listed. Both messages always have the same size, so neither shows a count.
 //
 // Limits: the patient can still ask about any item, SEARCH_SIZE at a time, so a server must
-// also limit how often it answers. A pharmacy can lie about its stock. The construction is
+// also limit how often it answers. The time an answer takes can hint at how many items are
+// listed, not at which. A pharmacy can lie about its stock. The construction is
 // the classic Diffie-Hellman set intersection, but this code has had no outside review.
 
 export const SEARCH_SIZE = 8;
@@ -25,6 +26,7 @@ const VERSION = 1;
 const P = (1n << 255n) - 19n;
 const CURVE_A = 486662n;
 const PKCS8_X25519 = Uint8Array.from([48, 46, 2, 1, 0, 48, 5, 6, 3, 43, 101, 110, 4, 34, 4, 32]);
+const BASE_POINT = new Uint8Array(32).fill(9, 0, 1);
 const PAD = "pad:";
 const utf8 = new TextEncoder();
 
@@ -43,18 +45,17 @@ function fromBase64(text, length) {
   return bytes;
 }
 
-function powMod(base, exponent) {
-  let result = 1n;
-  for (let b = base % P, e = exponent; e > 0n; e >>= 1n, b = (b * b) % P) if (e & 1n) result = (result * b) % P;
-  return result;
-}
-
 /** True when the 32 bytes are the x coordinate of a point on Curve25519, not on its twist. */
 function isOnCurve(bytes) {
   let u = 0n;
   for (let i = 31; i >= 0; i -= 1) u = (u << 8n) | BigInt(bytes[i]);
   if (u >= P) return false;
-  return powMod(((u * u + CURVE_A * u + 1n) % P) * u, (P - 1n) / 2n) === 1n;
+  // On the curve, y² is a square: y² to the power (P - 1) / 2 is 1. That power is 2^254 - 10, so
+  // square 254 times and compare with y² to the 10th.
+  const y2 = (((u * u + CURVE_A * u + 1n) % P) * u) % P;
+  let power = y2;
+  for (let i = 0; i < 254; i += 1) power = (power * power) % P;
+  return y2 !== 0n && power === y2 ** 10n % P;
 }
 
 /** Hash an item to a point nobody knows the logarithm of. The shop's name keeps shops apart. */
@@ -83,12 +84,15 @@ async function multiply(point, secret) {
   }
 }
 
-/** Fill a list to a fixed size with random items, then shuffle it. */
-function padded(items, size) {
+/** The different items of a list, which must fit `size`. */
+function distinct(items, size) {
   const list = [...new Set(items)];
   if (list.some((x) => typeof x !== "string" || !x || x.startsWith(PAD))) throw new TypeError("Items must be non-empty strings.");
   if (list.length > size) throw new RangeError(`At most ${size} items.`);
-  while (list.length < size) list.push(PAD + toBase64(random(24)));
+  return list;
+}
+
+function shuffled(list) {
   for (let i = list.length - 1; i > 0; i -= 1) {
     const j = Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (i + 1));
     [list[i], list[j]] = [list[j], list[i]];
@@ -114,20 +118,24 @@ function readPoints(list, size) {
  */
 export async function sealSearch(items, shop) {
   const secret = await newSecret();
-  const order = padded(items, SEARCH_SIZE);
+  const order = distinct(items, SEARCH_SIZE);
+  while (order.length < SEARCH_SIZE) order.push(PAD + toBase64(random(24)));
+  shuffled(order);
   return { request: { v: VERSION, points: await sealItems(shop, order, secret) }, state: { shop, secret, order } };
 }
+
+/** A point like a sealed item's, that matches nothing. Much cheaper than sealing a random item. */
+const decoy = async () => toBase64(await multiply(BASE_POINT, await newSecret()));
 
 /** Shop's server: answer a sealed request from up to STOCK_SIZE listed items. */
 export async function answerSearch(request, stock, shop) {
   if (request?.v !== VERSION) throw new TypeError("Bad sealed data.");
   const asked = readPoints(request.points, SEARCH_SIZE);
+  const items = distinct(stock, STOCK_SIZE);
   const secret = await newSecret();
-  const [twice, listed] = await Promise.all([
-    Promise.all(asked.map(async (point) => toBase64(await multiply(point, secret)))),
-    sealItems(shop, padded(stock, STOCK_SIZE), secret),
-  ]);
-  return { v: VERSION, twice, listed };
+  const twice = await Promise.all(asked.map(async (point) => toBase64(await multiply(point, secret))));
+  const decoys = await Promise.all(Array.from({ length: STOCK_SIZE - items.length }, decoy));
+  return { v: VERSION, twice, listed: shuffled([...(await sealItems(shop, items, secret)), ...decoys]) };
 }
 
 /** Patient's page: return the items of this search that the shop listed. */

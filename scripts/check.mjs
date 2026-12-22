@@ -1,9 +1,11 @@
 // Everything the judges' first stage looks at, on this machine: build, tests, calls in
 // both directions, then the official conformance check with headless Chrome.
+// --online checks the published sites instead of this computer's.
 import { join } from "node:path";
 import { KIT, loadSites, networkUrl, originOf, runNode, SKILL, startServers } from "./lib.mjs";
 
 const sites = loadSites();
+const online = process.argv.includes("--online");
 const demo = process.argv.includes("--demo") ? ["--demo"] : [];
 // Without a CONFORMANCE_* key, or with --scripted, a scripted model answers: free and offline.
 const hasKey = Object.keys(process.env).some((k) => /^CONFORMANCE_.+_API_KEY$/.test(k) && process.env[k]);
@@ -18,7 +20,7 @@ await step("build is up to date", ["scripts/build.mjs", "--check", ...demo]);
 await step("tests", ["scripts/test.mjs", ...demo]);
 let servers;
 try {
-  servers = await startServers(sites, { quiet: true });
+  if (!online) servers = await startServers(sites, { quiet: true });
   for (const caller of sites) {
     for (const partner of sites) {
       if (caller === partner) continue;
@@ -27,7 +29,7 @@ try {
     }
   }
   for (const s of sites) {
-    await step(`conformance: ${s.name}`, [join(KIT, "conformance/check_site.mjs"), `${originOf(s)}/`, "--local-site", ...scripted]);
+    await step(`conformance: ${s.name}`, [join(KIT, "conformance/check_site.mjs"), `${originOf(s)}/`, ...(online ? [] : ["--local-site"]), ...scripted]);
   }
 } catch (error) {
   console.error(error.message);

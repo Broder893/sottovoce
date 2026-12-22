@@ -42,6 +42,7 @@ npm run setup        # Claude Code settings, official kit, git, checks
 npm run dev          # the four sites: open http://127.0.0.1:8080
 npm run test         # tests, no key needed
 npm run check        # build, tests, and the challenge's conformance check (takes minutes)
+npm run online       # prepare the sites for Cloudflare Workers, in dist/. Publishes nothing
 ```
 
 The assistant needs an API key from an AI provider. Type it in the page: it stays in your browser.
@@ -55,7 +56,10 @@ Tests and checks use a scripted model instead.
 - `servers/`: each pharmacy's private stock and its Cloudflare entry.
 - `tests/`: the sites' tests, kept out of the served folders.
 
-## Credits
+## Licence and credits
+
+Sottovoce is under the Apache License 2.0, in [`LICENSE`](LICENSE). The fonts in `sites/*/fonts/`
+are under the SIL Open Font License, with a copy beside each.
 
 `.claude/skills/agentify-website/` and the browser runtime come from
 [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web), Apache License 2.0.

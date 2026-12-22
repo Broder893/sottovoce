@@ -1,9 +1,11 @@
 {
+  "account": "",
   "sites": [
     {
       "name": "Sottovoce",
       "folder": "sites/sottovoce",
       "network": "sottovoce",
+      "worker": "sottovoce",
       "host": "127.0.0.1",
       "port": 8080
     },
@@ -11,6 +13,7 @@
       "name": "Harbour Street Pharmacy",
       "folder": "sites/harbour_street",
       "network": "harbour_street",
+      "worker": "harbour-street-pharmacy",
       "stock": "servers/harbour_street/stock.js",
       "host": "localhost",
       "port": 8081
@@ -19,6 +22,7 @@
       "name": "Old Mill Chemist",
       "folder": "sites/old_mill",
       "network": "old_mill",
+      "worker": "old-mill-chemist",
       "stock": "servers/old_mill/stock.js",
       "host": "localhost",
       "port": 8082
@@ -27,6 +31,7 @@
       "name": "Lantern Pharmacy",
       "folder": "sites/lantern",
       "network": "lantern",
+      "worker": "lantern-pharmacy",
       "stock": "servers/lantern/stock.js",
       "host": "localhost",
       "port": 8083
