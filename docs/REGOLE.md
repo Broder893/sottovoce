@@ -3,10 +3,10 @@
 Riassunto fatto il 22 dicembre 2026. Fa fede il regolamento: https://cognizant-agenticweb.devpost.com/rules
 
 ## Da consegnare
-- [ ] URL pubblico del sito, usabile da visitatori e agenti
-- [ ] `.json` pubblico conforme che descrive la rete di agenti
-- [ ] Runtime che esegue la rete nel browser
-- [ ] La rete interagisce con il sito, chiama altri siti agentici o è chiamabile da loro
+- [x] URL pubblico del sito, usabile da visitatori e agenti
+- [x] `.json` pubblico conforme che descrive la rete di agenti
+- [x] Runtime che esegue la rete nel browser
+- [x] La rete interagisce con il sito, chiama altri siti agentici o è chiamabile da loro
 - [ ] Descrizione di funzioni e funzionamento
 - [ ] Video pubblico su YouTube, sotto i 2 minuti, progetto nel browser, spiegato da te (non generato con AI)
 - [ ] Almeno uno screenshot

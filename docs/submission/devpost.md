@@ -81,7 +81,7 @@ Telling a model to keep a secret is not enough: the safe way is never to give it
 javascript, html, css, web-crypto, x25519, cloudflare-workers, durable-objects, neuro-san, node.js
 
 # Try it out
-- [Public address of Sottovoce]
+- https://sottovoce.zen-shared-tree.workers.dev
 - [Public address of the repository]
 
 # How to test it

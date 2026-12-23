@@ -4,15 +4,15 @@ Ogni sito diventa un Cloudflare Worker con il proprio indirizzo HTTPS. Le farmac
 
 ## Una volta sola
 1. Crea un account gratuito su https://dash.cloudflare.com.
-2. In **Workers & Pages** scegli il nome del tuo sottodominio `workers.dev`. È pubblico e compare in ogni indirizzo: evita il tuo nome. Proposta: `marlhaven`, la città inventata delle farmacie.
+2. In **Workers & Pages** guarda il nome del tuo sottodominio `workers.dev`: è pubblico e compare in ogni indirizzo. Il nostro è `zen-shared-tree`. Non cambiarlo dopo la pubblicazione: cambierebbero gli indirizzi di tutti i Worker dell'account.
 3. Scrivi quel nome in `sites.json`, alla voce `"account"`: solo il nome, senza `.workers.dev`.
 4. Nel terminale, dalla cartella del progetto: `npx wrangler login`. Si apre il browser: accetta. Nessuna chiave va copiata nel progetto.
 
-Gli indirizzi saranno, con `marlhaven`:
-- https://sottovoce.marlhaven.workers.dev
-- https://harbour-street-pharmacy.marlhaven.workers.dev
-- https://old-mill-chemist.marlhaven.workers.dev
-- https://lantern-pharmacy.marlhaven.workers.dev
+Gli indirizzi, online dal 23 dicembre 2026:
+- https://sottovoce.zen-shared-tree.workers.dev
+- https://harbour-street-pharmacy.zen-shared-tree.workers.dev
+- https://old-mill-chemist.zen-shared-tree.workers.dev
+- https://lantern-pharmacy.zen-shared-tree.workers.dev
 
 ## Ogni volta
 ```shell
@@ -27,9 +27,9 @@ npm run check -- --online       # il controllo dei giudici sugli indirizzi pubbl
 Wrangler è lo strumento ufficiale di Cloudflare. `npx` lo scarica quando serve; non è una dipendenza del progetto. Se propone di installare altri strumenti, puoi ignorarlo.
 
 ## Dopo la prima pubblicazione
-- [ ] `npm run check -- --online` passa, senza più l'avviso HTTPS.
+- [x] `npm run check -- --online` passa, senza più l'avviso HTTPS. Subito dopo una pubblicazione qualche file può rispondere 404 per poco: se il controllo fallisce così, aspetta un paio di minuti e ripetilo.
 - [ ] Una ricerca e una prenotazione vere, con la tua chiave, dal computer e dal telefono.
-- [ ] Limite di CPU: fai 10 ricerche di fila. Se una farmacia non risponde, guarda in **Workers & Pages > farmacia > Metrics** se compare "Exceeded CPU". Il piano gratuito dà 10 ms per richiesta. Una risposta ne usa 3-7, misurati con il motore di Cloudflare su un server; la prima dopo una pausa arriva a 8-13, e i server veri possono essere diversi. Prova quindi anche una ricerca dopo qualche minuto di pausa. Se non basta, il piano a pagamento toglie il problema per circa 5 $ al mese.
+- [ ] Limite di CPU (23 dicembre: 10 ricerche di fila sulle tre farmacie e una dopo una pausa, tutte riuscite; il consumo in Metrics non era ancora visibile). Fai 10 ricerche di fila. Se una farmacia non risponde, guarda in **Workers & Pages > farmacia > Metrics** se compare "Exceeded CPU". Il piano gratuito dà 10 ms per richiesta. Una risposta ne usa 3-7, misurati con il motore di Cloudflare su un server; la prima dopo una pausa arriva a 8-13, e i server veri possono essere diversi. Prova quindi anche una ricerca dopo qualche minuto di pausa. Se non basta, il piano a pagamento toglie il problema per circa 5 $ al mese.
 
 ## Che cosa cambia online
 - Le pagine mandano una Content-Security-Policy: gira solo codice del sito, e nessun altro sito può mettere la pagina in una cornice per rubare un clic su "Allow".

@@ -14,8 +14,11 @@ patient and one per pharmacy, whose agents work together in the patient's browse
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
 The pharmacies, their stock and the reservations are invented. Sottovoce gives no medical advice.
 
-Status: the four sites work together on one computer. A real model, an open one run locally,
-completed searches and reservations without receiving a medicine's name. The sites are not online yet.
+Try it: https://sottovoce.zen-shared-tree.workers.dev
+
+Status: the four sites are online, each at its own address, and pass the official conformance check
+there with a scripted model. On one computer, a real model, an open one run locally, completed
+searches and reservations without receiving a medicine's name.
 
 ![Sottovoce after a search. On the dark side, the visitor's list with two medicines and which pharmacies have them. On the light side, the chat with the assistant.](docs/submission/images/3-results.png)
 
@@ -38,7 +41,8 @@ one that contains a name from the catalogue. What the design does not protect is
 
 ## Try it
 
-Start the sites as below, open http://127.0.0.1:8080 and add an API key under "AI model settings".
+Open https://sottovoce.zen-shared-tree.workers.dev, or start the sites as below and open
+http://127.0.0.1:8080. Then add an API key under "AI model settings".
 
 1. In the private list, pick Methylphenidate, 18 mg, and Salbutamol.
 2. Press "Ask the pharmacies" and allow the three contacts.
