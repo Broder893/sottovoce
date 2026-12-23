@@ -10,7 +10,7 @@ Riassunto fatto il 22 dicembre 2026. Fa fede il regolamento: https://cognizant-a
 - [ ] Descrizione di funzioni e funzionamento
 - [ ] Video pubblico su YouTube, sotto i 2 minuti, progetto nel browser, spiegato da te (non generato con AI)
 - [ ] Almeno uno screenshot
-- [ ] Se usi Otari: email dell'account e una o due frasi su un problema incontrato e come migliorarlo
+- Facoltativo, per chi prova Otari: email dell'account e una o due frasi su un problema incontrato e come migliorarlo. Noi lo saltiamo: resta solo il fornitore predefinito nelle impostazioni del sito
 
 Facoltativo: un pannello in cui il visitatore configura modello e chiave (la skill lo include già).
 

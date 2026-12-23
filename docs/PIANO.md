@@ -7,7 +7,8 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] `npm run setup` finisce con quattro OK (Chrome sostituito da Brave: `CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"`)
 - [x] Tema scelto e fonti verificate
 - [ ] `npm run demo`: provati i siti ufficiali collegati, con una mia chiave
-- [ ] Iscritto su Devpost ("Join hackathon"); chiesto il voucher Otari (primi 100 iscritti)
+- [x] Iscritto su Devpost ("Join hackathon") il 23 dicembre
+- Voucher Otari: esaurito. Il codice risulta già usato e gli organizzatori non ne hanno altri
 - [ ] Riletto `docs/PROGETTO.md`
 - [ ] Parlato con un farmacista (10 minuti)
 
@@ -25,7 +26,8 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] Prenotazione nella finestra della farmacia
 - [x] Test automatico: cerca il nome della medicina in tutto ciò che riceve il modello
 - [x] Provato con un modello vero: trovata, non trovata, rifiuto, farmacia spenta. Modello aperto Qwen3.5 9B in locale, anche in italiano
-- [ ] Ripetuto con il fornitore predefinito (Otari, `alibaba/qwen3.8-flash`) e una chiave vera: chiamate dal browser, tempi sotto i 90 s, costo
+- [x] Ripetuto con un fornitore online e una chiave vera: OpenRouter, modello gratuito `nvidia/nemotron-3-ultra-550b-a55b:free`. Visita completa in Brave. In una ricerca misurata a parte, tre risposte in 23 s dall'ultimo consenso (limite 90 s). Costo zero
+- Prova con Otari (il fornitore predefinito): saltata, perché senza voucher si paga. È facoltativo
 - [x] `npm run check` passa (modello simulato; resta solo l'avviso HTTPS, che sparisce online)
 
 ## 4. Online (4-6 gennaio)
@@ -43,8 +45,9 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] Bozza del testo per Devpost (`docs/submission/devpost.md`) e traccia del video (`docs/submission/VIDEO.md`)
 - [x] Screenshot e schema (`docs/submission/images/`), con le risposte di un modello vero. Testo, traccia e immagini rivisti da tre lettori indipendenti
 - [ ] Screenshot rifatti con gli indirizzi pubblici
-- [ ] Campi mancanti del testo: indirizzi, video, frase su Otari
+- [ ] Campi mancanti del testo: indirizzi, video
 - [x] Filmato di prova sui tempi della traccia (1:52, indirizzi locali, solo per esercitarsi)
 - [ ] Video registrato con la mia voce e pubblicato
 - [ ] Riletto il regolamento su Devpost, soprattutto voce e testi scritti con l'AI
 - [ ] Consegna inviata il 10 e riaperta per controllo
+- [ ] Siti lasciati online almeno dall'11 al 18 gennaio, come chiedono gli organizzatori

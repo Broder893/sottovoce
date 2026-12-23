@@ -78,7 +78,7 @@ Telling a model to keep a secret is not enough: the safe way is never to give it
 2. Johnson et al., *Journal of Attention Disorders*, 2025: https://pmc.ncbi.nlm.nih.gov/articles/PMC11585964/
 
 # Built with
-javascript, html, css, web-crypto, x25519, cloudflare-workers, durable-objects, neuro-san, node.js [add otari after the trial with an Otari key]
+javascript, html, css, web-crypto, x25519, cloudflare-workers, durable-objects, neuro-san, node.js
 
 # Try it out
 - [Public address of Sottovoce]
@@ -95,10 +95,6 @@ Public agent network file: [address of sottovoce.network.json]
 
 # Video
 [YouTube link]
-
-# Otari
-- Account email: [write it only in the form]
-- One problem and how to improve it: [write it after the trial with a key]
 
 # Images, in this order
 Use `1-home.png` as the thumbnail too.
