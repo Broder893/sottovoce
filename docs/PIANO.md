@@ -41,7 +41,8 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] Ricerca e prenotazione online con un modello vero dal computer: Brave, OpenRouter, `nvidia/nemotron-3.5-lightning:free`. Nome e codice mai nelle 17 richieste all'AI. Lantern non ha risposto in tempo
 - [x] Ricerca, finestra di prenotazione e codice online su uno schermo da telefono simulato (393 px, tocco, 4G lento), senza modello: niente esce dai bordi
 - [ ] La stessa prova da un telefono vero, con un modello
-- [ ] Ripubblicare le frasi sul termine di ritiro: online un modello gratuito ha scritto che si ritira "after that time" invece che entro quell'ora. Corrette le istruzioni e la nota della finestra; da riprovare con un modello vero
+- [x] Ripubblicate le frasi sul termine di ritiro: online un modello gratuito aveva scritto che si ritira "after that time" invece che entro quell'ora. Corrette le istruzioni e la nota della finestra; controllo dei giudici online 22 su 22
+- [ ] Riprovare quella risposta con un modello vero: il 23 dicembre la quota gratuita di OpenRouter è finita prima della prenotazione
 - [x] Farmacie più rapide su una connessione lenta: il riquadro di Lantern aveva superato i 10 s del runtime. Ora le intestazioni in `scripts/online.mjs` fanno scaricare i file insieme e li tengono 10 minuti. Con 400 ms di ritardo per richiesta il riquadro si apre in 1,8 s invece di 3,6, poi in circa 10 ms. Ripubblicato il 23 dicembre: controllo dei giudici 22 su 22, e con un modello vero hanno risposto tutte e tre le farmacie
 - [ ] Aggiunto alla lista ufficiale con una pull request (facoltativo)
 
