@@ -208,7 +208,7 @@ class ReserveWindow {
       ok: true,
       pharmacy: SHOP.name,
       collectBy,
-      note: "The code is shown privately to the visitor.",
+      note: "On hold only until collectBy: the visitor must collect it before then. The code is shown privately to the visitor.",
       sly_data: { reservation: `${code} · ${SHOP.name} · collect by ${collectBy}`, reservation_ends: heldUntil },
     };
     const left = this.endsAt - Date.now();

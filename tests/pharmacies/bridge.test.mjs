@@ -183,7 +183,7 @@ test("reserve: the window shows the name, and what returns does not", async () =
   await press("Back to the chat");
   const { status, result, slyData } = await receipt;
   assert.equal(status, "succeeded");
-  assert.deepEqual(result, { ok: true, pharmacy: SHOP.name, collectBy: by, note: "The code is shown privately to the visitor." });
+  assert.deepEqual(result, { ok: true, pharmacy: SHOP.name, collectBy: by, note: "On hold only until collectBy: the visitor must collect it before then. The code is shown privately to the visitor." });
   const [code, name, collect] = slyData.reservation.split(" · ");
   assert.match(code, /^[A-Z]{1,3}-[A-Z2-9]{6}$/);
   assert.deepEqual([name, collect], [SHOP.name, `collect by ${by}`]);
