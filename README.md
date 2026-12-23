@@ -17,8 +17,8 @@ The pharmacies, their stock and the reservations are invented. Sottovoce gives n
 Try it: https://sottovoce.zen-shared-tree.workers.dev
 
 Status: the four sites are online, each at its own address, and pass the official conformance check
-there with a scripted model. On one computer, a real model, an open one run locally, completed
-searches and reservations without receiving a medicine's name.
+there with a scripted model. Real models completed searches and reservations without receiving a
+medicine's name: an open one run locally, and a hosted one on the public sites.
 
 ![Sottovoce after a search. On the dark side, the visitor's list with two medicines and which pharmacies have them. On the light side, the chat with the assistant.](docs/submission/images/3-results.png)
 

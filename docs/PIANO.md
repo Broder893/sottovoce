@@ -38,7 +38,9 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] Siti HTTPS su origini diverse, con le intestazioni giuste
 - [x] Sostituiti gli indirizzi locali
 - [x] Controllo ufficiale sugli indirizzi pubblici (23 dicembre, modello simulato)
-- [ ] Ricerca e prenotazione online con un modello vero, dal computer e dal telefono
+- [x] Ricerca e prenotazione online con un modello vero dal computer: Brave, OpenRouter, `nvidia/nemotron-3.5-lightning:free`. Nome e codice mai nelle 17 richieste all'AI. Lantern non ha risposto in tempo
+- [ ] La stessa prova dal telefono
+- [ ] Farmacie più rapide su una connessione lenta: il riquadro di Lantern ha superato i 10 s del runtime. I file si caricano in catena e senza cache
 - [ ] Aggiunto alla lista ufficiale con una pull request (facoltativo)
 
 ## 5. Consegna (7-10 gennaio)

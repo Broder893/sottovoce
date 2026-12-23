@@ -28,7 +28,8 @@ Wrangler è lo strumento ufficiale di Cloudflare. `npx` lo scarica quando serve;
 
 ## Dopo la prima pubblicazione
 - [x] `npm run check -- --online` passa, senza più l'avviso HTTPS. Subito dopo una pubblicazione qualche file può rispondere 404 per poco: se il controllo fallisce così, aspetta un paio di minuti e ripetilo.
-- [ ] Una ricerca e una prenotazione vere, con la tua chiave, dal computer e dal telefono.
+- [x] Una ricerca e una prenotazione vere dal computer. I modelli gratuiti di OpenRouter cambiano di ora in ora: il 23 dicembre `google/gemma-4-31b-it:free`, scelto dal pulsante "Connect with OpenRouter", dava HTTP 429 e `nvidia/nemotron-3-ultra-550b-a55b:free` superava i 90 s; `nvidia/nemotron-3.5-lightning:free` ha funzionato.
+- [ ] Le stesse prove dal telefono.
 - [ ] Limite di CPU (23 dicembre: 10 ricerche di fila sulle tre farmacie e una dopo una pausa, tutte riuscite; il consumo in Metrics non era ancora visibile). Fai 10 ricerche di fila. Se una farmacia non risponde, guarda in **Workers & Pages > farmacia > Metrics** se compare "Exceeded CPU". Il piano gratuito dà 10 ms per richiesta. Una risposta ne usa 3-7, misurati con il motore di Cloudflare su un server; la prima dopo una pausa arriva a 8-13, e i server veri possono essere diversi. Prova quindi anche una ricerca dopo qualche minuto di pausa. Se non basta, il piano a pagamento toglie il problema per circa 5 $ al mese.
 
 ## Che cosa cambia online
