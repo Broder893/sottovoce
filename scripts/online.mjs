@@ -8,14 +8,18 @@
 //
 // The public addresses are https://<worker>.<account>.workers.dev. Both parts are in sites.json.
 import { spawn } from "node:child_process";
-import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { extname, join } from "node:path";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { extname, join, posix } from "node:path";
 import { allSites, localOrigin, onlineOrigin, ROOT, runNode, SKILL } from "./lib.mjs";
 
 const WRANGLER = "wrangler@4.176.2";
 const DIST = join(ROOT, "dist");
 const TEXT = new Set([".html", ".js", ".json", ".hocon"]);
 const PUBLIC = { "Access-Control-Allow-Origin": "*" }; // other sites' agents read these files
+// An assistant opens a site's bridge again for every action. Without this, each time asks the server
+// about every file. After publishing, a visitor may keep the old code for this long.
+const KEEP = { "Cache-Control": "public, max-age=600" };
+const CODE = new Set([".js", ".css", ".svg"]);
 const deploy = process.argv.includes("--deploy");
 const tryOut = process.argv.includes("--try");
 const sites = allSites();
@@ -33,10 +37,33 @@ const policy = (more) => Object.entries({
   ...more,
 }).map(([name, value]) => `${name} ${value}`).join("; ");
 
+/** The scripts a script imports, itself included, as paths from the site's root. */
+function scriptsFrom(root, path, found = new Set()) {
+  if (found.has(path)) return found;
+  found.add(path);
+  for (const [, next] of readFileSync(join(root, path), "utf8").matchAll(/^(?:import|export)\b[^"';=(]*["'](\.[^"']+\.js)["']/gm)) {
+    scriptsFrom(root, posix.join(posix.dirname(path), next), found);
+  }
+  return found;
+}
+
+/** Links that ask the browser for all these scripts at once. Otherwise each would wait for the one
+ *  that imports it, which on a slow connection takes many seconds. */
+function preload(root, entries) {
+  const scripts = new Set();
+  for (const path of entries) if (existsSync(join(root, path))) scriptsFrom(root, path, scripts);
+  return [...scripts].map((path) => `</${path}>; rel=modulepreload`);
+}
+
 /** Every header, by path. The first four kinds are what the agentify-website skill asks of a host. */
 function headersFor(site) {
+  const root = join(ROOT, site.folder);
+  const files = readdirSync(root, { withFileTypes: true });
   const partners = site.stock ? [] : sites.filter((s) => s.stock).map(addressOf);
+  const html = readFileSync(join(root, "index.html"), "utf8");
   const page = {
+    // The page's own scripts, then the assistant they load, whose engine is the largest file.
+    Link: preload(root, [...[...html.matchAll(/<script[^>]* src="([^"]+)"/g)].map(([, src]) => posix.normalize(src)), "runtime/index.js", "runtime/generated/agent-runner.bundle.js"]),
     "Content-Security-Policy": policy({
       // The visitor chooses the AI provider, which may also run on their own computer.
       "connect-src": "'self' https: http://localhost:* http://127.0.0.1:*",
@@ -53,9 +80,15 @@ function headersFor(site) {
       "Origin-Agent-Cluster": "?1",
     },
     ...Object.fromEntries(["agent-manifest.json", `${site.network}.network.json`, "links.json", "agent-mcp.json", ".well-known/*"].map((path) => [`/${path}`, PUBLIC])),
+    // The bridge's folder has its own entry below. Pages and the files other sites read are always asked for.
+    ...Object.fromEntries(files.filter((f) => f.isDirectory() ? !["bridge", ".well-known"].includes(f.name) : CODE.has(extname(f.name))).map((f) => [f.isDirectory() ? `/${f.name}/*` : `/${f.name}`, KEEP])),
     "/runtime/sandbox-worker.js": { "Content-Security-Policy": "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'" },
     // Other sites load the bridge in a frame, so it has no frame-ancestors.
-    "/bridge/*": { "Content-Security-Policy": policy({ "connect-src": "'self'" }) },
+    "/bridge/*": { "Content-Security-Policy": policy({ "connect-src": "'self'" }), ...KEEP },
+    "/bridge/action-bridge.html": {
+      // A calling site gives the bridge 10 seconds in all.
+      Link: ["</bridge/agent-manifest.json>; rel=preload; as=fetch; crossorigin", ...preload(root, ["runtime/action-bridge.js", "bridge/bridge-actions.js"])],
+    },
     "/": page,
     "/index.html": page,
   };
@@ -92,7 +125,7 @@ function prepare(site) {
     if (after !== before) writeFileSync(path, after);
     if (!tryOut && /localhost|127\.0\.0\.1/.test(after)) left.push(path.slice(ROOT.length + 1));
   }
-  const headers = Object.entries(headersFor(site)).map(([path, all]) => [path, ...Object.entries(all).map(([name, value]) => `  ${name}: ${value}`)].join("\n"));
+  const headers = Object.entries(headersFor(site)).map(([path, all]) => [path, ...Object.entries(all).flatMap(([name, value]) => [value].flat().map((one) => `  ${name}: ${one}`))].join("\n"));
   writeFileSync(join(target, "_headers"), `${headers.join("\n")}\n`);
   writeFileSync(join(target, "_redirects"), "/ /index.html 200\n"); // html_handling "none" keeps bridge/action-bridge.html where callers look for it
   writeFileSync(join(folder, "wrangler.json"), `${JSON.stringify(settingsFor(site), null, 2)}\n`);
