@@ -30,6 +30,15 @@ Le date sono una proposta: spostale in base agli esami.
 - Prova con Otari (il fornitore predefinito): saltata, perché senza voucher si paga. È facoltativo
 - [x] `npm run check` passa (modello simulato; resta solo l'avviso HTTPS, che sparisce online)
 
+## 3 bis. Più ambizioso (24 dicembre)
+- [x] Quattro revisioni indipendenti: giuria, sicurezza, primo uso, test
+- [x] Chiuso il buco: una prenotazione sigillata non può più andare alla farmacia sbagliata
+- [x] Prova senza chiave: ricerca e prenotazione vere, a 1440 e 393 px, in locale
+- [x] "Una sola tappa dopo le 18": piano calcolato dalla pagina
+- [ ] La stessa domanda con un modello vero
+- [ ] `npm run new-pharmacy` e un secondo esempio senza farmacie
+- [ ] Tutto ripubblicato online
+
 ## 4. Online (4-6 gennaio)
 - [x] `npm run online`: prepara i siti con indirizzi HTTPS e intestazioni giuste (`docs/ONLINE.md`). Provato con il motore di Cloudflare in locale
 - [ ] Verificato online il limite di CPU di Cloudflare: 10 ms gratis, una risposta ne costa 3-7 nel suo motore in locale, la prima dopo una pausa 8-13. Il 23 dicembre 31 risposte su 31 riuscite; manca da leggere il consumo in Metrics

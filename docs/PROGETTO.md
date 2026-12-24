@@ -11,7 +11,7 @@ Con gli agenti il problema peggiora: chi scrive "mi serve il farmaco X" in una c
 Il paziente sceglie la medicina in un riquadro privato della pagina. I suoi agenti chiedono a più farmacie, ognuna con il proprio sito, usando una richiesta cifrata.
 - **L'AI** organizza la ricerca e spiega i risultati, ma non vede mai il nome della medicina.
 - **Le farmacie** sanno che qualcuno ha chiesto, non che cosa.
-- **Il paziente** scopre solo chi ha la sua medicina, non il resto del magazzino.
+- **Il paziente** scopre chi ha le sue medicine e dove ritirarle con meno tappe. La risposta non elenca il resto del magazzino, ma chi insiste può sondarlo (vedi i limiti).
 - **Solo la farmacia scelta** legge il nome, quando il paziente prenota.
 
 ## I siti
@@ -34,7 +34,7 @@ Intersezione privata di insiemi su X25519, solo con Web Crypto (`kit/sealed-sear
 
 Le voci sono `have:<id>` (disponibile ora) e `tomorrow:<id>` (ordinabile per domani): fino a 4 medicine per richiesta. Un segreto nuovo per ogni farmacia, così due farmacie non possono confrontare le richieste.
 
-La prenotazione viaggia cifrata con la chiave pubblica della farmacia scelta: un'altra farmacia che la ricevesse non potrebbe leggerla.
+La prenotazione viaggia cifrata con la chiave pubblica della farmacia scelta: un'altra farmacia che la ricevesse non potrebbe leggerla, ma potrebbe inoltrarla a quella giusta e farsela aprire. Per questo la pagina, appena una prenotazione è sigillata, rifiuta ogni contatto con le altre farmacie (`mayContact` in `search.js`), qualunque cosa decida il modello.
 
 I dati cifrati passano tra i siti come `sly_data`, il contesto privato previsto dalla specifica. Il modello non li riceve.
 
@@ -52,6 +52,7 @@ I dati cifrati passano tra i siti come `sly_data`, il contesto privato previsto 
 | Sottovoce | `get_search_status` | read | no |
 | Sottovoce | `seal_search` | read | no |
 | Sottovoce | `open_answers` | read | no |
+| Sottovoce | `plan_visit` (giorno, dalle, entro) | read | no |
 | Sottovoce | `seal_reservation` (farmacia, numero della voce) | read | no |
 | Farmacia | `get_pharmacy_info` | read | `"*"` |
 | Farmacia | `answer_sealed_search` | read | `"*"` |
@@ -61,6 +62,10 @@ I dati cifrati passano tra i siti come `sly_data`, il contesto privato previsto 
 Il runtime permette una chiamata per farmacia a messaggio, 4 in totale.
 1. Il paziente sceglie la medicina nel riquadro e scrive "Who has it near me?". Gli agenti chiedono alle farmacie (una carta di consenso ciascuna, sotto i 140 caratteri) e la pagina apre le risposte.
 2. "Reserve it at Old Mill." Si apre la finestra di Old Mill, che decifra il nome, lo mostra e chiede conferma. Il codice torna solo sulla pagina: l'AI sa soltanto entro quando ritirare. Una prenotazione dura 2 ore di apertura.
+
+**Una domanda da agenti:** "I finish work at 18:00. Where can I collect everything today, in one stop?" L'agente capisce giorno e ora; `plan_visit` (`app/plan.js`) calcola tappe e orari dalle risposte cifrate e dagli orari di apertura; l'agente spiega. La pagina mostra lo stesso piano, con i nomi.
+
+**Senza chiave:** la pagina può chiedere alle farmacie da sola (`app/direct.js`), con lo stesso ponte e la stessa finestra di prenotazione, dopo aver elencato i siti che contatta. Dice chiaramente che nessuna AI ha partecipato.
 
 **Guardia della chat:** se il paziente scrive nella chat il nome di una medicina del catalogo, la pagina ferma il messaggio prima dell'invio e propone il riquadro privato. È codice, non un'istruzione al modello. Un secondo controllo, prima dell'invio, ferma qualunque richiesta al modello che contenga un nome del catalogo.
 
@@ -72,7 +77,9 @@ Il runtime permette una chiamata per farmacia a messaggio, 4 in totale.
 - La farmacia vede l'indirizzo IP e l'ora di chi chiede, come qualunque sito.
 - Chi insiste può sondare le scorte poche voci alla volta: il limite di 8 punti e quello di frequenza lo rallentano, non lo rendono impossibile.
 - Con catalogo corto come il nostro, il limite non basta: si legge in una volta.
-- L'AI vede chi ha la "item 1". Chi conosce anche le scorte di tutte le farmacie può restringere il campo: a scaffali pieni ogni schema di risposte vale per almeno 3 medicine.
+- L'AI vede chi ha la "item 1". Chi conosce anche le scorte di tutte le farmacie può restringere il campo: a scaffali pieni ogni schema di risposte vale per almeno 3 medicine, se tutte le farmacie rispondono onestamente.
+- Una farmacia disonesta può mentire, o rovinare la risposta di una rivale nello stesso messaggio: la pagina mostra "No answer", mai un falso "In stock".
+- Qualunque sito può consumare le 12 ricerche di un visitatore attraverso il ponte aperto delle farmacie.
 - La guardia della chat riconosce i nomi del catalogo e piccoli errori di battitura, non marchi, altri alfabeti, abbreviazioni come "amoxi" o descrizioni.
 - Ricaricare la pagina o cambiare la chiave svuota la lista e dimentica i codici: niente viene salvato.
 - Il protocollo segue uno schema noto, ma il nostro codice non ha avuto una revisione esterna.
@@ -85,7 +92,6 @@ Il runtime permette una chiamata per farmacia a messaggio, 4 in totale.
 5. Il kit: una farmacia nuova in pochi minuti (15 s)
 
 ## Se resta tempo
-1. Prova senza chiave, pagata dal sito con un tetto (`publisher_funded`)
-2. Segnale anonimo delle ricerche andate a vuoto, per vedere le carenze prima
-3. Italiano nella pagina di Sottovoce
-4. Quarta farmacia, creata nel video con il kit
+1. Quarta farmacia, creata nel video con `npm run new-pharmacy`
+
+Scartati: il segnale anonimo delle ricerche andate a vuoto (con pochi utenti rivela chi ha chiesto), l'italiano nella pagina, altre medicine.

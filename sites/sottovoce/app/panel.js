@@ -31,12 +31,12 @@ function showOptions() {
   options = suggest(typed, search.list.map((m) => m.id));
   active = -1;
   const rows = options.map((m, i) => el("li", { id: `option-${i}`, role: "option", "aria-selected": "false", onclick: () => pick(m) }, el("span", { textContent: m.name }), el("small", { textContent: m.form })));
-  if (rows.length === 0) rows.push(el("li", { className: "none", role: "option", "aria-disabled": "true", textContent: "Not in this demonstration's catalogue. Try the generic name." }));
+  if (rows.length === 0) rows.push(el("li", { className: "none", role: "option", "aria-disabled": "true", textContent: suggest(typed).length ? "Already on your list." : "Not in this demonstration's catalogue. Try the generic name." }));
   $("medicine-options").replaceChildren(...rows);
   toggleOptions(true);
 }
 
-const countOptions = () => note(options.length ? `${count(options.length, "match", "matches")}. Use the arrow keys, then Enter.` : "No match in this catalogue.");
+const countOptions = () => note(options.length ? `${count(options.length, "match", "matches")}. Use the arrow keys, then Enter.` : suggest($("medicine").value).length ? "Already on your list." : "No match in this catalogue.");
 
 function onInput() {
   const typed = $("medicine").value.trim() !== "";

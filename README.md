@@ -8,7 +8,7 @@ patient and one per pharmacy, whose agents work together in the patient's browse
 
 - the AI runs the search but never sees the name of the medicine;
 - the pharmacies learn that somebody asked, not what for;
-- the patient learns who has it, not what else is on the shelf;
+- the patient learns who has it, and where to collect everything in as few stops as possible;
 - only the pharmacy where the patient reserves reads the name.
 
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
@@ -42,13 +42,20 @@ one that contains a name from the catalogue. What the design does not protect is
 ## Try it
 
 Open https://sottovoce.zen-shared-tree.workers.dev, or start the sites as below and open
-http://127.0.0.1:8080. Then add an API key under "AI model settings".
+http://127.0.0.1:8080.
+
+Without an AI key: pick Methylphenidate, 18 mg, press "Ask the pharmacies", then "Ask all three
+without AI". The sealed search and the reservation are the real ones; no agent takes part.
+
+With the agents: add an API key under "Connect an AI provider". Then:
 
 1. In the private list, pick Methylphenidate, 18 mg, and Salbutamol.
 2. Press "Ask the pharmacies" and allow the three contacts.
 3. Under item 1, press "Reserve" next to Old Mill Chemist. In the chat, press "Allow", then "Open Old
    Mill Chemist". Confirm in the window that opens.
-4. In "What the AI read", search for "methylphenidate".
+4. Ask "I finish work at 18:00. Where can I collect everything today, in one stop?" The page works out
+   the plan from the pharmacies' answers and opening times, and the assistant explains it.
+5. In "What the AI read", search for "methylphenidate".
 
 ## Setup
 

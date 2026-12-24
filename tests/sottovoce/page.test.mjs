@@ -18,7 +18,8 @@ const trace = new TraceBus();
 const clock = { calls: [], pause: () => clock.calls.push("pause"), resume: () => clock.calls.push("resume") };
 const composition = { clock, deadline: 0 };
 const action = { name: "reserve_sealed_item", timeoutMs: 180_000 };
-const engine = { history: [], slyData: {}, requestConsent: async () => "allow", actions: { entries: new Map([["a", action]]) } };
+const turns = { streamTurn: (text) => engine.runTurn(text), runTurn: async (text) => text };
+const engine = { ...turns, history: [], slyData: {}, requestConsent: async () => "allow", actions: { entries: new Map([["a", action]]) } };
 follow(engine, trace, {});
 
 /** What the runtime's trace shows of a tool's result: its first 240 characters. */
@@ -75,10 +76,62 @@ test("the clock stops from the first window that opens to the last that closes",
   assert.deepEqual(clock.calls, ["resume"]);
 });
 
+test("a second message cannot start while the first one runs, and can after it, even a failed one", async () => {
+  let finish;
+  const one = { ...engine, runTurn: () => new Promise((resolve, reject) => (finish = { resolve, reject })) };
+  one.streamTurn = (text) => one.runTurn(text);
+  follow(one, new TraceBus(), {});
+  for (const end of ["resolve", "reject"]) {
+    const first = one.streamTurn("Reserve item 1");
+    assert.throws(() => one.streamTurn("Reserve item 1"), /still working/);
+    finish[end](new Error("stopped"));
+    await first.catch(() => {});
+  }
+  one.streamTurn("again");
+});
+
+test("a run's end: a name the model wrote is removed, and a failed one brings no code", async () => {
+  engine.history = [{ role: "assistant", content: "Is it Metformin?" }];
+  engine.slyData = { reservation: "OM-7K2F9Q · Old Mill Chemist", reservation_ends: "2099-12-23T11:00:00.000Z" };
+  const run = trace.start("run");
+  await search.reserve({ pharmacy: "old_mill", item: 1 });
+  trace.note("sly_data_accepted", { peerOrigin: HOST, keys: ["reservation", "reservation_ends"] });
+  trace.fail(run, new Error("stopped"));
+  assert.deepEqual([engine.history[0].content, search.reservations], ["Is it [name removed]?", []]);
+  Object.assign(engine, { history: [], slyData: {} });
+});
+
+test("the visitor's time in the window does not count against the agents", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  await engine.requestConsent({ peerOrigin: HOST }, composition);
+  const { deadline } = composition;
+  const span = trace.start("tool", TOOL);
+  t.mock.timers.tick(45_000);
+  trace.end(span, { resultPreview: "" });
+  assert.equal(composition.deadline - deadline, 45_000);
+});
+
+test("the record says which agent asked the AI", () => {
+  const log = {};
+  const bus = new TraceBus();
+  follow({ ...engine }, bus, log);
+  for (const [network, agent, text] of [["old_mill", "old_mill_counter", "Old Mill Chemist's agent"], ["sottovoce", "sottovoce_guide", "Sottovoce's guide"], ["sottovoce", "reservation_desk", "Sottovoce's reservation desk"]]) {
+    bus.start("model_call", { parent: bus.start("agent", { network, agent }) });
+    assert.equal(log.agent, text);
+  }
+});
+
+test("a pharmacy is known by its whole address", async () => {
+  const signals = [];
+  const fetch = limitPharmacies(async (input, init) => signals.push(init?.signal));
+  await fetch("http://localhost:80812/x", {});
+  assert.deepEqual(signals, [undefined]);
+});
+
 test("the visitor is never asked to send a sealed reservation to another pharmacy, or anything to a stranger", async () => {
   const run = trace.start("run");
   let cards = 0;
-  const asks = { history: [], slyData: {}, requestConsent: async () => (cards++, "allow"), actions: engine.actions };
+  const asks = { ...turns, history: [], slyData: {}, requestConsent: async () => (cards++, "allow"), actions: engine.actions };
   follow(asks, new TraceBus(), {});
   assert.equal((await search.reserve({ pharmacy: "old_mill", item: 1 })).ok, true);
   assert.equal(await asks.requestConsent({ peerOrigin: "localhost:8083" }, composition), "decline");

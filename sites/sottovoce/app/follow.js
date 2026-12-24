@@ -53,7 +53,30 @@ function visitorTime(engine) {
   };
 }
 
+/**
+ * One message at a time. The runtime checks the model with the AI provider before it sends, and
+ * until that ends it takes a second message too. Two at once would share one sealed list, and the
+ * code of a reservation could get lost. chat.js stops the second press; this is the last word.
+ */
+function oneAtATime(engine) {
+  const [stream, run] = [engine.streamTurn.bind(engine), engine.runTurn.bind(engine)];
+  let running = false;
+  engine.streamTurn = (...args) => {
+    if (running) throw new Error("The assistant is still working on the last message.");
+    running = true;
+    return stream(...args);
+  };
+  engine.runTurn = async (...args) => {
+    try {
+      return await run(...args);
+    } finally {
+      running = false;
+    }
+  };
+}
+
 export function follow(engine, trace, log) {
+  oneAtATime(engine);
   const visitor = visitorTime(engine);
   const asked = (event, start) => {
     const pharmacy = pharmacyAt(event.peerOrigin);

@@ -408,3 +408,26 @@ test("a kept letter is sealed again when the pharmacy has a new key", async () =
   assert.notDeepEqual(again, letter);
   assert.equal((await page.pharmacies.call("old_mill", "open", again)).status, 200);
 });
+
+test("one item can be reserved at two pharmacies, and a hold ends exactly at its time", async () => {
+  const page = await startSearch(FOCUS);
+  await searchAt(page);
+  await handOver(page.search, "old_mill", 1);
+  giveCode(page.search);
+  assert.equal(page.search.isReserved("old_mill", FOCUS), true);
+  page.search.beginMessage();
+  assert.equal((await page.search.reserve({ pharmacy: "harbour_street", item: 1 })).ok, true);
+  page.search.endMessage({}, true);
+  const { ends } = page.search.reservations[0];
+  page.clock.time = ends - Date.now() + 1;
+  assert.equal(page.search.reservations[0].ended, true);
+});
+
+test("a letter that was sealed but never lost still needs results for the current list", async () => {
+  const page = await startSearch(FOCUS);
+  await searchAt(page);
+  await handOver(page.search, "old_mill", 1);
+  page.search.endMessage({}, true);
+  page.search.add("salbutamol-100");
+  assert.match((await handOver(page.search, "old_mill", 1)).reason, /no results for the current list/);
+});

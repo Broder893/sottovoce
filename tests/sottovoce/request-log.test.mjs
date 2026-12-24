@@ -65,3 +65,11 @@ test("the words searched for are counted in any case", () => {
   assert.deepEqual(placesOf("Item 1, item 2, ITEM", "item"), [0, 8, 16]);
   assert.deepEqual(placesOf("anything", ""), []);
 });
+
+test("a name in a key, an address with a query and a lower-case method do not get past the barrier", async () => {
+  const { post, fetch, reached } = start();
+  await assert.rejects(post(JSON.stringify({ messages: [{ role: "user", content: "hi", metformin: 1 }] })), /did not send this/);
+  await assert.rejects(post(say("metformin"), `${CHAT}?key=1`), /did not send this/);
+  await assert.rejects(fetch(CHAT, { method: "post", body: say("metformin") }), /did not send this/);
+  assert.equal(reached.length, 0);
+});

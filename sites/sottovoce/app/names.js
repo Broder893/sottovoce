@@ -1,12 +1,13 @@
 // Finds catalogue medicine names in text. findNames() allows small typos and guards what the
 // visitor types. countNames() is exact and checks what is about to leave the page, where
 // instructions and data also pass and a near miss must not stop the chat.
-// Neither knows brand names, other alphabets, medicines outside the catalogue or descriptions.
+// Neither knows names spelled out letter by letter, brand names, other alphabets, medicines outside the catalogue or descriptions.
 import { CATALOGUE } from "../kit/catalogue.js";
 
 const COMMON = new Set(["carbonate"]); // says nothing by itself
 
-const plain = (text) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+// Accents go, and so do characters nobody sees, such as the soft hyphens in text copied from a page.
+const plain = (text) => text.normalize("NFKD").replace(/[\p{M}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "").toLowerCase();
 // Spellings people mix up, or that other languages use: metilfenidato, levotiroxina.
 const sound = (word) => word.replace(/ph/g, "f").replace(/th/g, "t").replace(/y/g, "i").replace(/(.)\1+/g, "$1");
 
@@ -53,7 +54,7 @@ function nameOf(typed, parts) {
 
 /** Each medicine named in the text, as {name, start, end}, also when split in up to three words. */
 export function findNames(text) {
-  const words = [...text.matchAll(/[\p{L}\p{M}]+/gu)].map((m) => ({ word: plain(m[0]), start: m.index, end: m.index + m[0].length }));
+  const words = [...text.matchAll(/\p{L}[\p{L}\p{M}\p{Cf}\p{Default_Ignorable_Code_Point}]*/gu)].map((m) => ({ word: plain(m[0]), start: m.index, end: m.index + m[0].length }));
   const found = [];
   for (let i = 0; i < words.length; i += 1) {
     for (let parts = 1; parts <= 3 && i + parts <= words.length; parts += 1) {

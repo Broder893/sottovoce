@@ -69,3 +69,16 @@ test("the exact count finds names, parts of names and ids, and nothing else", ()
   assert.equal(countNames("Insulin glargine and lithium\ncarbonate"), 2);
   assert.equal(countNames(ORDINARY.join("\n")), 0);
 });
+
+test("characters nobody sees do not hide a name, in the chat check or the last barrier", () => {
+  for (const { name } of CATALOGUE) {
+    for (const unseen of ["\u00ad", "\u200b", "\u2060", "\u034f"]) {
+      const hidden = [...name].join(unseen);
+      assert.equal(findNames(`I take ${hidden}.`)[0]?.name, name, name);
+      assert.ok(countNames(hidden) >= 1, name);
+    }
+  }
+  assert.equal(countNames("sertral\u00edne"), 1);
+  assert.equal(findNames("sertral\u00edne")[0].name, "Sertraline");
+  assert.equal(replaceNames("Who has met\u00adfor\u00admin?", () => "item 1"), "Who has item 1?");
+});

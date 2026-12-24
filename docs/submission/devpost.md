@@ -22,7 +22,10 @@ You pick up to four medicines in a private panel. From then on, the AI knows the
 
 - **Ask.** Sottovoce's agent contacts the agents of three pharmacies, each on its own website. You approve each contact first.
 - **Compare.** Each pharmacy answers a sealed question that it cannot read. Your page works out who has what, and the assistant explains it: in stock now, can be ordered for tomorrow, or not listed.
+- **Plan.** Ask "I finish work at 18:00. Where can I collect everything today, in one stop?" The agent turns that into a day and a time, the page works out the stops from the answers and the opening times, and the agent explains them.
 - **Reserve.** Only the pharmacy you choose can read the name. It shows it to you in its own window, and you confirm there. The code appears on your side of the page, and the AI never gets it.
+
+No AI key at hand? The page can also ask the pharmacies by itself. The sealed search and the reservation are the same, and the page says that no AI took part.
 
 You can check this yourself. "What the AI read" shows every request that the page's agents send to the model, in full and searchable. Type your medicine's name and it says "found 0 times". The page also stops a request before it leaves if it contains a name from the catalogue.
 
@@ -36,7 +39,9 @@ Each of the four sites is an open agentic website, with its own agent network an
 
 **Why this needs an open agentic web.** One website could do this only by collecting every pharmacy's stock and every patient's question in one place. Here there is no shared database. Each pharmacy keeps its own site, stock and agent, and answers for itself.
 
-The agents do the talking. They contact the pharmacies, collect the opening hours, carry on when one is refused or offline, explain the results in your language and pass on the reservation. The sealed values travel beside their messages as `sly_data`, the private context in the protocol, which no model receives. The page's own code does the matching and shows the results, so a mistake by the model cannot change them. A reservation opens the pharmacy's own window, so you confirm on the site that acts on it.
+The agents do the talking. They understand the question, contact the pharmacies, carry on when one is refused or offline, explain the results in your language and pass on the reservation. The sealed values travel beside their messages as `sly_data`, the private context in the protocol, which no model receives. The page's own code does the matching and shows the results, so a mistake by the model cannot change them. A reservation opens the pharmacy's own window, so you confirm on the site that acts on it.
+
+**The model never decides who may read the name.** Once a reservation is sealed, the page refuses any contact with another pharmacy, even if the model picks the wrong one. A review of the project found that gap, and an automated test now covers it.
 
 **Each pharmacy keeps its stock on a small server**, a Cloudflare Worker, because a file in the browser could be read by anyone.
 
@@ -60,7 +65,7 @@ The pharmacy side is a kit, open source under the Apache 2.0 licence. All three 
 
 - In five sessions with a real AI model, an open one run locally, the agents sent 77 requests and completed three reservations. None of the requests contained a medicine's name. In one session I refused one pharmacy and another was offline, and the assistant said that they had not answered.
 - Asked to guess the medicine, the assistant answered that it cannot see it.
-- The page says openly what the design does not protect. A pharmacy still sees your IP address. The AI sees which pharmacies have "item 1", so someone who also knew every pharmacy's stock could narrow down the medicine. With the invented stock here, every pattern of answers fits at least three medicines.
+- The page says openly what the design does not protect. A pharmacy still sees your IP address. The AI sees which pharmacies have "item 1", so someone who also knew every pharmacy's stock could narrow down the medicine. With the invented stock here, every pattern of answers fits at least three medicines, if the pharmacies answer honestly.
 
 ## What I learned
 
@@ -85,11 +90,15 @@ javascript, html, css, web-crypto, x25519, cloudflare-workers, durable-objects, 
 - [Public address of the repository]
 
 # How to test it
-1. Open Sottovoce. Under "AI model settings", add a key for your AI provider and press "Save and start". The key stays in your browser and goes only to that provider.
+**In one minute, without a key:** open Sottovoce, type "methylph" and pick Methylphenidate, 18 mg. Press "Ask the pharmacies", then "Ask all three without AI". Press "Reserve" next to Old Mill Chemist and confirm in its window.
+
+**With the agents:**
+1. Open Sottovoce. Under "Connect an AI provider", add a key for your AI provider and press "Save and start". The key stays in your browser and goes only to that provider.
 2. In the private list, type "methylph" and pick Methylphenidate, 18 mg. Add Salbutamol the same way.
 3. Press "Ask the pharmacies" and allow the three contacts.
 4. Under item 1, press "Reserve" next to Old Mill Chemist. In the chat, press "Allow", then "Open Old Mill Chemist". Confirm in the window that opens.
-5. Scroll to "What the AI read" and search for "methylphenidate".
+5. Ask "I finish work at 18:00. Where can I collect everything today, in one stop?"
+6. Scroll to "What the AI read" and search for "methylphenidate".
 
 Public agent network file: [address of sottovoce.network.json]
 

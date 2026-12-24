@@ -10,6 +10,21 @@ const connect = () => {
   $("ns-key").focus({ preventScroll: true });
 };
 
+const SENDING_FOR = 8_000; // at most: a message the runtime refused has no other end
+let sending = false; // between a press and the start of the agents' work
+const working = () => document.querySelector(".ns-inputbar").dataset.turnActive === "true";
+
+/** Stop a second message pressed while the first is on its way. Runs before the runtime's own handlers. */
+function stopSecond(event) {
+  if (working() || !$("ns-input").value.trim()) return; // then it guides the agents, or it is empty
+  if (sending) {
+    event.preventDefault();
+    return event.stopImmediatePropagation();
+  }
+  sending = true;
+  setTimeout(() => (sending = false), SENDING_FOR);
+}
+
 /** `engine()` is the runtime's engine, null while it loads and undefined when it failed. */
 export const chatWith = (engine) => ({
   /** The assistant cannot be asked in this visit: it has no key, or it did not load. */
@@ -18,7 +33,7 @@ export const chatWith = (engine) => ({
   /** What must happen before a message can go, or "". Not for a keyless visit. */
   ready() {
     if (engine() === null) return "The assistant is still loading. Try again in a moment.";
-    if (document.querySelector(".ns-inputbar").dataset.turnActive === "true") return "The assistant is still working on your last message. Try again when it has answered.";
+    if (sending || working()) return "The assistant is still working on your last message. Try again when it has answered.";
     return "";
   },
   /** Send a message through the chat box. */
@@ -53,6 +68,10 @@ function onCard(card) {
 }
 
 export function startChat() {
+  const app = $("agent-app");
+  app.addEventListener("click", (event) => event.target.closest("#ns-send") && stopSecond(event), true);
+  app.addEventListener("keydown", (event) => event.key === "Enter" && !event.isComposing && event.target.id === "ns-input" && stopSecond(event), true);
+  new MutationObserver(() => (sending = false)).observe(document.querySelector(".ns-inputbar"), { attributeFilter: ["data-turn-active"] });
   const messages = $("ns-msgs");
   for (const [name, value] of Object.entries({ role: "log", "aria-live": "polite", "aria-label": "Conversation", tabindex: "0" })) messages.setAttribute(name, value);
   $("ns-input").setAttribute("aria-label", "Message to the assistant");

@@ -12,8 +12,10 @@ Sotto i 2 minuti, pubblico su YouTube, in inglese o con sottotitoli inglesi. La 
 | 0:59 | "What the AI read": cerca "methylphenidate" | Here is everything the AI read. I search for my medicine. Zero times. |
 | 1:07 | "What the pharmacies received" | This is what the pharmacies got: eight sealed points, for one medicine or for four. |
 | 1:16 | "Reserve" accanto a Old Mill, "Allow", "Open Old Mill Chemist", "Confirm reservation", "Back to the chat", il codice | Now I reserve item 1. Only Old Mill can open the name, in its own window. I confirm, and the code comes back to me, not to the AI. |
-| 1:34 | `shop.js` e `stock.js`, poi le tre farmacie | All three pharmacies use the same open source kit. A new one adds its own details, stock and style. |
+| 1:34 | `npm run new-pharmacy`, poi la farmacia nuova | All three pharmacies use the same open source kit. One command makes a new one. |
 | 1:44 | Di nuovo la prima schermata. Fine a 1:52 | The pharmacies are invented. The sealed search is real, and the code is open. |
+
+**Variante, se c'è spazio:** al posto di "Ask the pharmacies" scrivi *"I finish work at 18:00. Where can I collect both today, in one stop?"* e a 0:49 mostra "Your visit": è la domanda che spiega meglio a che servono gli agenti. Provala prima con lo stesso modello che userai.
 
 ## Prima di registrare
 - [ ] Usa i siti online: gli indirizzi si vedono nelle carte di consenso.
