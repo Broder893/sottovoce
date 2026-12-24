@@ -21,6 +21,9 @@ function momentOf(reading) {
   return guess - (wall(guess) - reading);
 }
 
+/** Whether two moments are on the same day there. */
+export const sameDay = (a, b) => Math.floor(wall(a) / DAY) === Math.floor(wall(b) / DAY);
+
 const isTime = (n) => Number.isSafeInteger(n) && n > 0;
 /** A pharmacy's opening times, or null when they are not what its kit sends. A pharmacy can send anything. */
 export function readTimes(times) {
@@ -66,23 +69,20 @@ function stopAt({ pharmacy, name, items, times }, wanted, [start, end], now) {
   return best;
 }
 
-/** The fewest stops that collect the most items: every group of pharmacies is tried, and there are few. */
+/** The fewest stops that collect the most items, and of those the earliest. There are few pharmacies, so every order is tried. */
 function fewestStops(rows, wanted, window, now) {
   let best = { stops: [], missing: wanted, end: Infinity };
-  for (let group = 1; group < 2 ** rows.length; group += 1) {
-    let missing = wanted;
-    const stops = [];
-    for (const row of rows.filter((_, i) => group & (1 << i))) {
-      const stop = missing.length > 0 && stopAt(row, missing, window, now);
-      if (!stop) continue;
-      stops.push(stop);
-      missing = missing.filter((item) => !stop.items.includes(item));
+  const go = (stops, missing, left) => {
+    const end = Math.max(0, ...stops.map((s) => s.from));
+    const better = [missing.length - best.missing.length, stops.length - best.stops.length, end - best.end].find((n) => n !== 0) ?? 0;
+    if (stops.length > 0 && better < 0) best = { stops, missing, end };
+    for (const row of missing.length ? left : []) {
+      const stop = stopAt(row, missing, window, now);
+      if (stop) go([...stops, stop], missing.filter((item) => !stop.items.includes(item)), left.filter((other) => other !== row));
     }
-    const plan = { stops: stops.sort((a, b) => a.from - b.from), missing, end: Math.max(0, ...stops.map((s) => s.from)) };
-    const order = [plan.missing.length - best.missing.length, plan.stops.length - best.stops.length, plan.end - best.end];
-    if (stops.length > 0 && (order.find((n) => n !== 0) ?? 0) < 0) best = plan;
-  }
-  return { stops: best.stops, missing: best.missing };
+  };
+  go([], wanted, rows);
+  return { stops: best.stops.toSorted((a, b) => a.from - b.from), missing: best.missing };
 }
 
 /**

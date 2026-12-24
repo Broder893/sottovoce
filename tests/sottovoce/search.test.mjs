@@ -73,7 +73,7 @@ test("the list is locked from the sealing until the message ends", async () => {
   const page = await startSearch(FOCUS);
   const { search } = page;
   const refused = () => {
-    for (const { ok, reason } of [search.add(INHALER), search.remove(FOCUS)]) assert.ok(!ok && /sealed for the message/.test(reason));
+    for (const { ok, reason } of [search.add(INHALER), search.remove(FOCUS)]) assert.ok(!ok && /sealed for the question/.test(reason));
     assert.deepEqual(search.list.map((m) => m.id), [FOCUS]);
   };
   search.beginMessage();
@@ -238,6 +238,8 @@ test("a visit is planned from the last results, in item numbers and the pharmaci
   assert.match(stop.howToReserve, /^Reserve items 1 and 2 shortly before you go: a pack is held for 2 opening hours\.$/);
   assert.match(page.search.plan({ after: "18:00", before: "17:00" }).reason, /must end after/);
   assert.ok(page.search.visit);
+  page.clock.time = 86_400_000;
+  assert.match(page.search.plan().reason, /earlier day/);
   page.search.remove("salbutamol-100");
   assert.equal(page.search.visit, null);
 });

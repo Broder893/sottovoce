@@ -26,7 +26,7 @@ ActionBridgeClient.prototype.request = async function request(type, { name, slyD
 const row = (id) => search.results().find((r) => r.pharmacy === id);
 
 test("every pharmacy is asked at once, in hidden frames, and one that is down is only silent", async () => {
-  assert.match(await searchWithoutAi(), /Nothing is picked/);
+  assert.match(await searchWithoutAi(), /^Pick a medicine first/);
   assert.deepEqual(log, []);
   search.add("methylphenidate-18");
   down.add("lantern");
@@ -51,6 +51,10 @@ test("a reservation opens only that pharmacy's window, and every ending is told 
   assert.match(await reserveWithoutAi("old_mill", 1), /could not check/);
   assert.equal(search.lost.length, 0);
 
+  inWindow = async () => { throw new Error("Action is not exposed to this caller."); };
+  assert.match(await reserveWithoutAi("old_mill", 1), /did not accept the request\. Nothing was reserved/);
+  assert.equal(search.lost.length, 0);
+
   down.add("old_mill");
   assert.match(await reserveWithoutAi("old_mill", 1), /window did not open\. Nothing was reserved/);
   assert.equal(search.lost.length, 0);
@@ -65,4 +69,17 @@ test("a reservation opens only that pharmacy's window, and every ending is told 
   assert.equal(await reserveWithoutAi("old_mill", 1), "");
   assert.deepEqual([search.reservations.map((r) => r.text), search.lost.length, search.locked], [[line], 0, false]);
   assert.match(await reserveWithoutAi("lantern", 1), /did not find item 1/);
+});
+
+test("the panel does not need the runtime to load", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const seen = new Set();
+  const visit = async (url) => {
+    if (seen.has(url.href)) return;
+    seen.add(url.href);
+    for (const [, path] of (await readFile(url, "utf8")).matchAll(/^(?:import|export)\b[^;(]*?["'](\.[^"']+)["']/gm)) await visit(new URL(path, url));
+  };
+  await visit(new URL("../../sites/sottovoce/site.js", import.meta.url));
+  assert.ok(seen.size > 10);
+  assert.deepEqual([...seen].filter((href) => href.includes("/runtime/")), []);
 });

@@ -31,7 +31,7 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] `npm run check` passa (modello simulato; resta solo l'avviso HTTPS, che sparisce online)
 
 ## 3 bis. Più ambizioso (24 dicembre)
-- [x] Quattro revisioni indipendenti: giuria, sicurezza, primo uso, test
+- [x] Cinque revisioni indipendenti: giuria, sicurezza, primo uso, test, risultato finale. Test 241 su 241, controllo dei giudici 22 su 22 con il motore di Cloudflare in locale
 - [x] Chiuso il buco: una prenotazione sigillata non può più andare alla farmacia sbagliata
 - [x] Prova senza chiave: ricerca e prenotazione vere, a 1440 e 393 px, in locale
 - [x] "Una sola tappa dopo il lavoro": piano calcolato dalla pagina

@@ -219,16 +219,16 @@ test("a full list of visitors refuses only newcomers, and starts again with the 
   assert.equal(await ask("b"), 400);
 });
 
-test("one visitor holds at most 3 packs, others are not affected", async () => {
+test("one visitor holds at most 4 packs, a whole list, others are not affected", async () => {
   const shop = open();
   const reserve = async (letter, when, client) => (await shop.post("/api/reserve", { letter, when }, { client })).body;
   const letters = [];
-  for (let i = 0; i < 5; i += 1) letters.push(await shop.letter("methylphenidate-18"));
+  for (let i = 0; i < 6; i += 1) letters.push(await shop.letter("methylphenidate-18"));
   const first = await reserve(letters[0], "now", "2001:db8:0:7::1");
-  for (const i of [1, 2]) assert.equal((await reserve(letters[i], "tomorrow", `2001:db8:0:7::${i + 1}`)).ok, true);
+  for (const i of [1, 2, 5]) assert.equal((await reserve(letters[i], "tomorrow", `2001:db8:0:7::${i + 1}`)).ok, true);
   const refused = await reserve(letters[3], "tomorrow", "2001:db8:0:7::4");
   assert.equal(refused.ok, false);
-  assert.match(refused.reason, /already 3 reservations/);
+  assert.match(refused.reason, /already 4 reservations/);
   assert.doesNotMatch(refused.reason, /methylphenidate/i);
   assert.deepEqual(await reserve(letters[0], "now", "2001:db8:0:7::1"), first, "a letter that has a hold keeps its code");
   assert.equal((await reserve(letters[4], "tomorrow", "2001:db8:0:8::1")).ok, true);

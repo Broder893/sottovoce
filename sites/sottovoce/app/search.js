@@ -6,7 +6,7 @@ import { openAnswer, sealLetter, sealSearch } from "../kit/sealed-search.js";
 import { findMedicine } from "../kit/catalogue.js";
 import { countNames } from "./names.js";
 import { findPharmacy, PHARMACIES, TIME_ZONE } from "./pharmacies.js";
-import { isClock, planVisit, readTimes } from "./plan.js";
+import { isClock, planVisit, readTimes, sameDay } from "./plan.js";
 
 export const MAX_ITEMS = 4;
 const refuse = (reason) => ({ ok: false, reason });
@@ -108,7 +108,7 @@ export class PrivateSearch extends EventTarget {
   }
 
   #setPicks(picks) {
-    if (this.locked) return refuse("Your list is sealed for the message on its way. Change it when the assistant has answered.");
+    if (this.locked) return refuse("Your list is sealed for the question on its way. Change it when the answers are in.");
     const cleared = this.#results !== null;
     this.#picks = picks;
     this.#results = null;
@@ -262,6 +262,8 @@ export class PrivateSearch extends EventTarget {
   plan({ day = "today", after, before } = {}) {
     if (this.#picks.length === 0) return refuse(NOTHING_PICKED);
     if (!this.#results) return refuse("There are no results for the current list. Search first.");
+    // "Tomorrow" in an answer is the day after the search.
+    if (this.results().some((r) => r.answered && !sameDay(r.at, this.#now()))) return refuse("The results are from an earlier day. Search again first.");
     if (![after, before].every((time) => time === undefined || isClock(time))) return refuse("Write times as HH:MM on a 24-hour clock, such as 18:00, and call this again.");
     if (after && before && before <= after) return refuse("The visit must end after it starts.");
     const wanted = this.#picks.map((_, i) => i + 1);

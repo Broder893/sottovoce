@@ -56,3 +56,10 @@ test("opening times from a pharmacy are read strictly", () => {
   assert.deepEqual(readTimes({ ...early, tomorrow: null }).tomorrow, null);
   for (const bad of [undefined, {}, { ...early, open: "x" }, { ...early, open: [[2, 1]] }, { ...early, open: [[5, 9], [7, 12]] }, { ...early, open: Array(13).fill([1, 2]) }, { ...early, holdMs: "2h" }, { ...early, tomorrow: { from: 1 } }, { ...early, open: [["1", "2"]] }]) assert.equal(readTimes(bad), null);
 });
+
+test("of two plans with as many stops, the earlier one, whichever pharmacy it starts from", () => {
+  // Item 2 is at both: taken at "a" it makes the visit later than taken at "c".
+  const slow = { ...early, open: [[at("2026-12-23T10:00Z"), at("2026-12-23T17:30Z")]] };
+  const rows = [row("late", late, "now", "now", "not_listed"), row("a", slow, "not_listed", "now", "now"), row("b", early, "now", "not_listed", "not_listed")];
+  assert.deepEqual(brief(planVisit(rows, [1, 2, 3], {}, NOW)), [[["a", "2+3", "23T10:00"], ["b", "1", "23T10:00"]], []]);
+});

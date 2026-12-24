@@ -39,7 +39,7 @@ test("a wrong or taken id, name or option is refused before anything is written"
     [[], /Give one id/], [[ID], /--name/], [["Zz", ...good], /cannot be an id/], [["zz__shop", ...good], /cannot be an id/],
     [["../zz", ...good], /cannot be an id/], [["zz1", ...good], /cannot be an id/], [["old_mill", ...good], /is taken/],
     [["sottovoce", ...good], /is taken/], [[ID, "--name", OLD_MILL.name], /Another site is called/],
-    [[ID, "--name", 'Zed"'], /--name/], [[ID, "--name", "The Lithium Carbonate Shop"], /medicine's name/],
+    [[ID, "--name", 'Zed"'], /--name/], [[ID, "--name", "The Lithium Carbonate Shop"], /medicine's name/], [[ID, "--name", "Lithium Lane Pharmacy"], /medicine's name/],
     [[ID, ...good, "--phone", "(call)"], /--phone/], [[ID, ...good, "--colour", "#ffee00"], /dark enough/], [[ID, ...good, "--size", "3"], /--size/],
   ]) {
     const { status, stderr } = create(...args);

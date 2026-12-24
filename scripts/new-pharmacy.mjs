@@ -8,8 +8,8 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { CATALOGUE } from "../kit/catalogue.js";
 import { localOrigin, ROOT } from "./lib.mjs";
+import { countNames } from "../sites/sottovoce/app/names.js";
 import { SHOP as SOURCE } from "../sites/old_mill/shop.js";
 
 const USAGE = 'npm run new-pharmacy -- fern_hill --name "Fern Hill Pharmacy" [--address "2 Fern Road, Marlhaven"] [--phone 555-0142] [--colour "#5a2a52"]';
@@ -56,8 +56,8 @@ function readRequest(sites) {
   if (!/^[\p{L}\p{N} .,'&/-]{3,100}$/u.test(address)) refuse("--address takes up to 100 letters, digits, spaces and . , ' & / -");
   if (!/^\d[\d -]{3,18}\d$/.test(phone)) refuse("--phone takes digits, spaces and hyphens. Numbers from 555-0100 to 555-0199 are kept for fiction.");
   if (!/^#[0-9a-f]{6}$/i.test(colour) || contrastWithWhite(colour) < 4.5) refuse('--colour takes six digits, such as "#5a2a52", and must be dark enough for white text.');
-  const medicine = CATALOGUE.find((m) => `${name} ${address}`.toLowerCase().includes(m.name.toLowerCase()));
-  if (medicine) refuse(`The name and the address reach the AI, so they cannot contain a medicine's name (${medicine.name}).`);
+  // As Sottovoce checks what it sends: one of these words there would stop every message.
+  if (countNames(`${name} ${address}`) > 0) refuse("The name and the address reach the AI, so they cannot contain a medicine's name, or a part of one.");
   return { id, name, address, phone, colour: colour.toLowerCase(), port };
 }
 
