@@ -40,6 +40,28 @@ test("an answer cannot be opened with another search's secret", async () => {
   assert.deepEqual(await openAnswer(await answerSearch(mine.request, ["have:a"], "old_mill"), other.state), []);
 });
 
+test("an answer of another version is refused", async () => {
+  const { request, state } = await sealSearch(["have:a"], "old_mill");
+  const answer = await answerSearch(request, ["have:a"], "old_mill");
+  for (const v of [2, "1", undefined]) await assert.rejects(openAnswer({ ...answer, v }, state), TypeError);
+});
+
+test("the listed points are shuffled, so their places do not say what is a decoy", async () => {
+  const places = new Set();
+  for (let round = 0; round < 12; round += 1) {
+    const { request, state } = await sealSearch(["have:a"], "old_mill");
+    const { twice, listed } = await answerSearch(request, ["have:a"], "old_mill");
+    const found = twice[state.order.indexOf("have:a")];
+    const opened = await Promise.all(listed.map(async (point) => {
+      const key = await crypto.subtle.importKey("raw", Uint8Array.from(atob(point), (c) => c.charCodeAt(0)), "X25519", true, []);
+      return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: key }, state.secret, 256))));
+    }));
+    assert.ok(opened.includes(found));
+    places.add(opened.indexOf(found));
+  }
+  assert.ok(places.size > 3, `always at ${[...places]}`);
+});
+
 test("an answer made for another shop's name matches nothing", async () => {
   const { request, state } = await sealSearch(["have:a"], "old_mill");
   assert.deepEqual(await openAnswer(await answerSearch(request, ["have:a"], "lantern"), state), []);

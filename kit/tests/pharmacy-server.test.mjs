@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { MAX_COUNTS, PharmacyServer } from "../pharmacy-server.js";
+import { MAX_COUNTS, MAX_HOLDS, PharmacyServer } from "../pharmacy-server.js";
 import { openAnswer, sealLetter, sealSearch } from "../sealed-search.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -13,6 +13,15 @@ const HERE = "https://old-mill.example";
 const memory = () => {
   const map = new Map();
   return { map, get: async (k) => structuredClone(map.get(k)), put: async (k, v) => void map.set(k, structuredClone(v)), delete: async (k) => map.delete(k) };
+};
+/** Storage that answers after 0 to 4 ms, like a real one, so that requests can overtake each other. */
+const slowMemory = () => {
+  const { map, ...storage } = memory();
+  const late = (work) => async (...args) => {
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 4));
+    return work(...args);
+  };
+  return { map, ...Object.fromEntries(Object.entries(storage).map(([name, work]) => [name, late(work)])) };
 };
 const STOCK = [{ id: "methylphenidate-18", now: 1, tomorrow: true }, { id: "semaglutide-1", now: 1, tomorrow: false }];
 const DAY = [["09:00", "17:00"]];
@@ -93,11 +102,40 @@ test("a shop without opening hours is refused at the start", () => {
 });
 
 test("two patients cannot hold the same last pack", async () => {
+  for (let round = 0; round < 8; round += 1) {
+    const shop = open({ storage: slowMemory() });
+    const letters = await Promise.all([1, 2, 3].map(() => shop.letter("semaglutide-1")));
+    const results = await Promise.all(letters.map((letter) => shop.post("/api/reserve", { letter, when: "now" })));
+    assert.equal(results.filter((r) => r.body.ok).length, 1);
+    assert.equal(shop.storage.map.get("holds").length, 1);
+    for (const r of results) assert.doesNotMatch(r.text, /semaglutide/i);
+  }
+});
+
+test("an order for tomorrow does not use up the shelf", async () => {
   const shop = open();
-  const letters = await Promise.all([1, 2, 3].map(() => shop.letter("semaglutide-1")));
-  const results = await Promise.all(letters.map((letter) => shop.post("/api/reserve", { letter, when: "now" })));
-  assert.equal(results.filter((r) => r.body.ok).length, 1);
-  for (const r of results) assert.doesNotMatch(r.text, /semaglutide/i);
+  for (const when of ["now", "tomorrow"]) {
+    const { body } = await shop.post("/api/reserve", { letter: await shop.letter("methylphenidate-18"), when });
+    assert.equal(body.ok, true);
+  }
+  shop.clock.time += 120 * MINUTE; // the pack from the shelf is free again, and the order still stands
+  assert.deepEqual((await shop.server.holds()).map((h) => h.when), ["tomorrow"]);
+  assert.deepEqual(await shop.search(["methylphenidate-18"]), ["have:methylphenidate-18"]);
+});
+
+test("the pharmacy holds at most 200 packs for everybody together", async () => {
+  const shop = open();
+  assert.equal(MAX_HOLDS, 200);
+  const until = shop.clock.time + 60 * MINUTE;
+  const others = Array.from({ length: MAX_HOLDS - 1 }, (_, i) => ({ key: `key ${i}`, id: "methylphenidate-18", when: "tomorrow", by: `visitor ${i}`, code: "OM-AAAAAA", until }));
+  await shop.storage.put("holds", others);
+  const reserve = async (client) => (await shop.post("/api/reserve", { letter: await shop.letter("methylphenidate-18"), when: "now" }, { client })).body;
+  assert.equal((await shop.post("/api/reserve", { letter: await shop.letter("semaglutide-1"), when: "now" })).body.ok, true, "the 200th");
+  const refused = await reserve("b");
+  assert.deepEqual(refused, { ok: false, reason: "This pharmacy cannot take more reservations right now." });
+  assert.equal((await shop.server.holds()).length, MAX_HOLDS);
+  shop.clock.time = until;
+  assert.equal((await reserve("b")).ok, true);
 });
 
 test("a change since the patient looked is refused, not swapped", async () => {
@@ -144,6 +182,14 @@ test("one visitor is slowed down, others are not", async () => {
   assert.equal((await shop.post("/api/answer", "{}", { client: "b" })).status, 400);
   shop.clock.time += 600_000;
   assert.equal((await shop.post("/api/answer", "{}")).status, 400);
+});
+
+test("each path has its own limit", async () => {
+  const shop = open();
+  for (const [path, limit] of [["/api/answer", 12], ["/api/open", 30], ["/api/reserve", 10]]) {
+    for (let i = 0; i < limit; i += 1) assert.equal((await shop.post(path, "{}")).status, 400, `${path}, request ${i + 1}`);
+    assert.equal((await shop.post(path, "{}")).status, 429, path);
+  }
 });
 
 test("the limit survives a restart, and one IPv6 connection is one visitor", async () => {
