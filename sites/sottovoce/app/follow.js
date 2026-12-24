@@ -19,7 +19,8 @@ const NOT_CHECKED = '"error":"We could not check';
  * The runtime stops a message after 90 seconds and pauses that clock while a consent card is
  * open (Engine.askVisitor). It does not pause it while the visitor reads the window, where a slow
  * reader would confirm and then lose the code. This does. The message's composition, which holds
- * the deadline, only shows up as the second argument of requestConsent.
+ * the deadline, only shows up as the second argument of requestConsent, so the check on whom a
+ * message may contact is here too.
  *
  * The runtime also drops an action after 3 minutes, counted from before the visitor opens the
  * window, which counts its own time. 5 minutes, the most the runtime takes, leaves room for both.
@@ -30,6 +31,9 @@ function visitorTime(engine) {
   let [windows, since] = [0, 0];
   engine.requestConsent = async (info, current) => {
     composition = current;
+    // Only a pharmacy the page knows, and while a reservation is sealed only the one it is for.
+    const pharmacy = pharmacyAt(info.peerOrigin);
+    if (!pharmacy || !search.mayContact(pharmacy.id)) return "decline";
     const decision = await ask({ ...info, est: null }, current); // a guess in tokens, too low, that means nothing to a patient
     if (windows) composition.clock.pause(); // a card for a second pharmacy just started the clock again
     return decision;

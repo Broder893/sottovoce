@@ -1,4 +1,4 @@
-// The four actions the agents can call on this page. The logic is in app/search.js.
+// The five actions the agents can call on this page. The logic is in app/search.js.
 // agent-manifest.json loads this module, so it must keep this name and export.
 import { PHARMACIES } from "./app/pharmacies.js";
 import { MAX_ITEMS, search as pageSearch } from "./app/search.js";
@@ -28,6 +28,21 @@ export function registerActions(actions, search = pageSearch) {
     slyData: { reads: PHARMACIES.map((p) => `sealed_answer_${p.id}`) },
     inputSchema: nothing,
     execute: (args, { slyData } = {}) => search.open(slyData),
+  });
+  actions.register({
+    name: "plan_visit",
+    description: "Work out where and when to collect the listed items, in as few stops as possible, from the last results and the pharmacies' opening times. Call it after open_answers, or alone when the current list already has results, whenever the visitor gives a day or a time, asks for one stop or asks where to go first. Times are on the pharmacies' clock. If ok is false, tell the visitor the reason, or search first when it says so.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        day: { type: "string", enum: ["today", "tomorrow"], description: "The day of the visit. Today if the visitor does not say." },
+        after: { type: "string", maxLength: 5, description: "The earliest arrival as HH:MM on a 24-hour clock, such as 18:00. Leave it out if not given." },
+        before: { type: "string", maxLength: 5, description: "The latest time as HH:MM. Leave it out if not given." },
+      },
+    },
+    execute: (args) => search.plan(args),
   });
   actions.register({
     name: "seal_reservation",

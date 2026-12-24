@@ -37,7 +37,7 @@ async function reserve(result) {
   trace.end(run);
 
   run = trace.start("run");
-  await engine.requestConsent({}, composition);
+  await engine.requestConsent({ peerOrigin: HOST }, composition);
   assert.equal((await search.reserve({ pharmacy: "old_mill", item: 1 })).ok, true);
   trace.start("remote_call", { peerOrigin: HOST, requestPayload: { sly_data: { sealed_reservation: {} } } });
   const before = search.sent.length;
@@ -69,10 +69,23 @@ test("the clock stops from the first window that opens to the last that closes",
   assert.equal(action.timeoutMs, 300_000);
   trace.end(second, { resultPreview: "" });
   assert.deepEqual(clock.calls, ["pause"]);
-  await engine.requestConsent({}, composition); // the runtime starts the clock again after a card
+  await engine.requestConsent({ peerOrigin: HOST }, composition); // the runtime starts the clock again after a card
   assert.deepEqual(clock.calls.splice(0), ["pause", "pause"]);
   trace.end(first, { resultPreview: "" });
   assert.deepEqual(clock.calls, ["resume"]);
+});
+
+test("the visitor is never asked to send a sealed reservation to another pharmacy, or anything to a stranger", async () => {
+  const run = trace.start("run");
+  let cards = 0;
+  const asks = { history: [], slyData: {}, requestConsent: async () => (cards++, "allow"), actions: engine.actions };
+  follow(asks, new TraceBus(), {});
+  assert.equal((await search.reserve({ pharmacy: "old_mill", item: 1 })).ok, true);
+  assert.equal(await asks.requestConsent({ peerOrigin: "localhost:8083" }, composition), "decline");
+  assert.equal(await asks.requestConsent({ peerOrigin: "evil.example" }, composition), "decline");
+  assert.equal(cards, 0);
+  assert.equal(await asks.requestConsent({ peerOrigin: HOST }, composition), "allow");
+  trace.end(run);
 });
 
 test("a request to a pharmacy ends after 12 seconds, and others are left alone", async (t) => {

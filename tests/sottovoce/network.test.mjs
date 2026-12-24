@@ -59,6 +59,7 @@ async function send(page, text, steps, { partner, decline = [] } = {}) {
     composition: { remoteCalls: 0, peerCalls: new Map(), maxRemoteCalls: 4, maxCallsPerPeer: 1, agentCalls: 0, maxAgentCalls: 24, deadline: Infinity }, // as in engine.js
     confirmWebsiteActions: async () => assert.fail("no action here needs a confirmation"),
     requestConsent: async (card) => {
+      if (!page.search.mayContact(pharmacyAt(card.peerOrigin).id)) return "decline"; // as follow.js does
       cards.push(card);
       return decline.includes(card.peerLabel) ? "decline" : "accept";
     },
@@ -122,7 +123,7 @@ test("each agent gets its own tools, and the consent card shows the whole reques
   const page = await startSearch();
   const ctx = { network, manifest, actions: registry(page.search), baseOrigin: BASE, trace: new TraceBus(), isTop: true, frontMan: network.findFrontMan() };
   const tools = async (agent) => [...(await buildToolTable(ctx, network.getAgentSpec(agent), [], null)).toolByName.keys()].filter((t) => t !== "render_cruse").sort();
-  assert.deepEqual(await tools("sottovoce_guide"), [...SHOPS, "reservation_desk", "website_get_search_status", "website_open_answers", "website_seal_search"].sort());
+  assert.deepEqual(await tools("sottovoce_guide"), [...SHOPS, "reservation_desk", "website_get_search_status", "website_open_answers", "website_plan_visit", "website_seal_search"].sort());
   assert.deepEqual(await tools("reservation_desk"), [...SHOPS, "website_seal_reservation"].sort());
   for (const text of [SEARCH, RESERVE]) {
     assert.ok(text.length <= 140);
@@ -188,6 +189,37 @@ test("a whole reservation: sealed to the chosen pharmacy, and the code reaches o
   assert.deepEqual(page.search.reservations, [{ id: "methylphenidate-18", pharmacy: "old_mill", text: LINE, ends: Date.parse(ENDS), ended: false }]);
   assertNoMedicine(turn);
   assert.doesNotMatch(JSON.stringify(turn.llm.calls), /7K2F9Q|ephemeral|"letter"/);
+});
+
+test("a reservation sealed for one pharmacy never reaches another, even when the model calls it", async () => {
+  const page = await startSearch("salbutamol-100");
+  await searchAt(page);
+  const turn = await send(page, "Reserve item 1 at Old Mill.", [
+    { tool: "reservation_desk", arguments: { request: "Reserve item 1 at old_mill." } },
+    { tool: "website_seal_reservation", arguments: { pharmacy: "old_mill", item: 1 } },
+    { tool: "lantern", arguments: { request: RESERVE } },
+    { text: "Nothing was reserved." },
+    { text: "Nothing was reserved." },
+  ], { partner: () => assert.fail("the wrong pharmacy got the letter") });
+  assert.deepEqual([turn.cards.length, turn.requests.length], [0, 0]);
+});
+
+test("a question with a time: the page plans one stop, and the model only reads it", async () => {
+  const page = await startSearch("methylphenidate-18", "salbutamol-100");
+  const now = Date.now();
+  const answer = counter(page);
+  const partner = async (id, request) => {
+    const reply = await answer(id, request);
+    reply.slyData[`sealed_answer_${id}`].times = { open: [[now - 3_600_000, now + 40 * 3_600_000]], holdMs: 7_200_000, tomorrow: null };
+    return reply;
+  };
+  const turn = await send(page, "Tomorrow after 09:00, where can I collect both in one stop?", [{ tool: "website_seal_search" }, askAll, { tool: "website_open_answers" }, { tool: "website_plan_visit", arguments: { day: "tomorrow", after: "09:00" } }, { text: "Old Mill Chemist has both." }], { partner });
+  const { status, result } = lastResult(turn, 4);
+  assert.deepEqual([status, result.oneStop, result.stops[0].pharmacy, result.stops[0].items], ["succeeded", true, "Old Mill Chemist", [1, 2]]);
+  assert.match(result.stops[0].arrive, / 09:00 /);
+  assertNoMedicine(turn);
+  const again = await send(page, "And after 6?", [{ tool: "website_plan_visit", arguments: { after: "6pm" } }, { text: "Which time?" }]);
+  assert.match(lastResult(again, 1).result.reason, /HH:MM/);
 });
 
 test("the agents cannot reserve what the search did not find, or make up a pharmacy", async () => {

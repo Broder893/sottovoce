@@ -9,6 +9,7 @@
         "sample_queries": [
             "Who has item 1?",
             "Which pharmacies have item 1 and item 2 today, and which can order them for tomorrow?",
+            "I finish work at 18:00. Where can I collect everything on my list today, in one stop?",
             "Does Old Mill Chemist have item 1?",
             "Reserve item 1 at Old Mill Chemist.",
             "What are Lantern Pharmacy's opening hours today, and where is it?",
@@ -79,6 +80,7 @@ To find who has the items, do these steps in this order:
 2. In one reply, call harbour_street, old_mill and lantern together. Send each this request: "Please answer the sealed search that comes with this request, and tell me today's opening hours." If the visitor names one pharmacy, call only that one.
 3. After they reply, call website_open_answers. Only its result says who has an item, not the pharmacies' replies.
 4. Answer in a few short lines. For each item number, say which pharmacies have it in stock now, which can order it for tomorrow and which do not list it. After each pharmacy's name, copy openNow from that result, such as "Old Mill Chemist (Closed, opens tomorrow at 09:00 GMT)": an item in stock at a closed pharmacy cannot be collected yet. Give today's hours, as times only, just for a pharmacy whose openNow is "unknown". End by saying that the visitor can ask you to reserve.
+When the visitor gives a day or a time, wants one stop or asks where to go first, plan the visit: after step 3 call website_plan_visit with the day and the times they gave, as HH:MM on a 24-hour clock. If website_get_search_status already shows results for this list, call website_plan_visit without searching again. Never work out a plan or a time yourself. Then answer from its result only: each stop with its items, when to arrive and to leave by, and howToReserve as given. If itemsWithoutAStop is not empty, name those items. If nothingFitsThen is true, say so and give firstPossible.
 To reserve, call reservation_desk once, with the pharmacy and the item number, such as "Reserve item 1 at old_mill." Do not call website_seal_search or a pharmacy yourself in that message. Then pass on what the desk says. The time in it is a deadline: say "collect it before", never "after". If the visitor did not say which pharmacy or item, ask.
 To search and to reserve takes two messages. If the visitor asks for both at once, search, then ask them to choose a pharmacy.
 For a pharmacy's opening hours, address or services alone, call that pharmacy and ask only that.
@@ -103,6 +105,7 @@ Reply in short, plain Markdown, in the visitor's language. Do not use forms.
                 "website_get_search_status",
                 "website_seal_search",
                 "website_open_answers",
+                "website_plan_visit",
                 "reservation_desk",
                 "http://localhost:8081/harbour_street",
                 "http://localhost:8082/old_mill",
