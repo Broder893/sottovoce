@@ -50,15 +50,12 @@
       <div data-ns-slot="settings"></div>
     </details>
 
-    <div class="split">
-      <p class="yours side">Only you can see this</p>
-      <p class="theirs side">The AI can read this</p>
-
-      <section class="yours" id="list" aria-labelledby="list-title">
+    <div class="split work">
+      <p class="yours side" id="yours-side">Only you can see this</p>
+      <section class="yours" id="list" aria-labelledby="list-title" aria-describedby="yours-side">
         <div id="stay" class="stay">
           <h2 id="list-title">Your private list</h2>
           <p>Pick up to 4 medicines. The AI gets only their numbers. A pharmacy can read a name only if you reserve there. Nothing on this side is saved.</p>
-          <p id="connect-first" class="first" hidden><a href="#connect">Connect an AI provider</a> before you pick: saving the key empties this list.</p>
 
           <div class="picker">
             <label for="medicine">Medicine</label>
@@ -71,6 +68,16 @@
           <p id="locked" class="small locked" hidden>Sealed for this message. You can change the list when the assistant has answered.</p>
 
           <button id="ask" class="ask" type="button">Ask the pharmacies</button>
+          <p id="no-key" class="small no-key" hidden>No AI key? The search and the reservation work without one too.</p>
+          <div id="direct" class="direct" role="group" aria-labelledby="direct-title" hidden>
+            <h3 id="direct-title" tabindex="-1">Ask without the assistant?</h3>
+            <p>The assistant needs an AI key. Without one, this page can ask these sites itself:</p>
+            <ul id="direct-shops"></ul>
+            <p>Each gets your list sealed, which it can answer but not read, and your IP address. No AI takes part.</p>
+            <button id="direct-ask" type="button" class="yes">Ask all three without AI</button>
+            <button id="direct-connect" type="button">Connect an AI provider</button>
+            <button id="direct-cancel" type="button" class="quiet">Cancel</button>
+          </div>
           <p id="panel-note" class="note" role="status"></p>
 
           <div id="lost" class="reservations" hidden>
@@ -83,6 +90,11 @@
             <div id="tickets"></div>
             <p class="small">The assistant does not get the code. Write it down: it is gone when you close or reload this page. Bring your prescription if you need one.</p>
           </div>
+          <div id="visit" class="results visit" hidden>
+            <h2 tabindex="-1">Your visit</h2>
+            <div id="visit-rows"></div>
+            <p class="small">Worked out here from the pharmacies' answers and opening times. The assistant got it with item numbers.</p>
+          </div>
           <div id="results" class="results" hidden>
             <h2 tabindex="-1">Who has it</h2>
             <div id="results-rows"></div>
@@ -90,10 +102,11 @@
         </div>
       </section>
 
-      <section class="theirs assistant" id="assistant" aria-labelledby="assistant-heading">
+      <p class="theirs side" id="theirs-side">The AI can read this</p>
+      <section class="theirs assistant" id="assistant" aria-labelledby="assistant-heading" aria-describedby="theirs-side">
         <h2 id="assistant-heading">The assistant</h2>
         <p>Your messages, the item numbers and the results go to the AI provider you choose. You agree before it contacts each pharmacy.</p>
-        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, it could not load. Your list still works, and the pharmacies' own pages are linked below.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, it could not load. The pharmacies' own pages are linked below.</p>
         <div data-ns-slot="chat"></div>
         <div id="news" class="news" hidden><p id="news-text"></p><button id="news-show" type="button"></button></div>
         <div id="guard" class="guard" role="alert" hidden>
@@ -121,7 +134,7 @@
       <label for="log-search">Look for any word in the requests</label>
       <input id="log-search" type="search" autocomplete="off" spellcheck="false">
       <p id="log-found" class="note" role="status"></p>
-      <p id="log-empty" class="empty">No request has left this page yet.</p>
+      <p id="log-empty" class="empty">No request has gone to an AI in this visit. When you ask through the assistant, each one appears here, word for word. A search without AI leaves this empty.</p>
       <ol id="requests" class="requests"></ol>
     </div>
   </section>
@@ -146,13 +159,13 @@
       <li>When you reserve, the page seals the name to that one pharmacy. You check it in the pharmacy's own window before anything is held.</li>
     </ol>
     <div class="table-scroll" role="region" aria-labelledby="learns-title" tabindex="0">
-      <table>
+      <table role="table">
         <caption id="learns-title">Who learns what</caption>
-        <thead><tr><td></td><th scope="col">Your medicine</th><th scope="col">That someone asked</th><th scope="col">Your messages</th><th scope="col">Your IP address</th></tr></thead>
+        <thead><tr role="row"><td></td><th scope="col" role="columnheader">Your medicine</th><th scope="col" role="columnheader">That someone asked</th><th scope="col" role="columnheader">Your messages</th><th scope="col" role="columnheader">Your IP address</th></tr></thead>
         <tbody>
-          <tr><th scope="row">The AI provider</th><td>Not the name. The results can narrow it down</td><td>Yes, and the results by number</td><td>Yes</td><td>Yes</td></tr>
-          <tr><th scope="row">Pharmacies you ask</th><td>No</td><td>Yes</td><td>No</td><td>Yes</td></tr>
-          <tr><th scope="row">The pharmacy you reserve at</th><td><strong>Yes</strong></td><td>Yes</td><td>No</td><td>Yes</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">The AI provider</th><td role="cell" data-label="Your medicine">Not the name. The results can narrow it down</td><td role="cell" data-label="That someone asked">Yes, and the results by number</td><td role="cell" data-label="Your messages">Yes</td><td role="cell" data-label="Your IP address">Yes</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Pharmacies you ask</th><td role="cell" data-label="Your medicine">No</td><td role="cell" data-label="That someone asked">Yes</td><td role="cell" data-label="Your messages">No</td><td role="cell" data-label="Your IP address">Yes</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">The pharmacy you reserve at</th><td role="cell" data-label="Your medicine"><strong>Yes</strong></td><td role="cell" data-label="That someone asked">Yes</td><td role="cell" data-label="Your messages">No</td><td role="cell" data-label="Your IP address">Yes</td></tr>
         </tbody>
       </table>
     </div>
@@ -165,9 +178,11 @@
       <li>No medical advice. Prescriptions, doses and substitutions stay with your pharmacist and doctor.</li>
       <li>A pharmacy sees the IP address and the time of whoever asks, as any website does.</li>
       <li>Online, one company, Cloudflare, hosts all four of these sites. It sees your IP address and stores the pharmacies' keys, so you trust it as much as the pharmacies. A search gives it no name either.</li>
-      <li>The AI sees the results, such as “item 1: in stock at Old Mill, not listed at Lantern”. Whoever also knows every pharmacy's stock could narrow down which medicine that is. The stock here is invented and in the public source code; a real pharmacy would keep it to itself. With full shelves, each pattern of answers fits at least 3 medicines here.</li>
+      <li>The AI sees the results, such as “item 1: in stock at Old Mill, not listed at Lantern”. Whoever also knows every pharmacy's stock could narrow down which medicine that is. The stock here is invented and in the public source code; a real pharmacy would keep it to itself. With full shelves, and if every pharmacy answers honestly, each pattern of answers fits at least 3 medicines here.</li>
       <li>Anyone can ask about medicines they do not need, and so learn a pharmacy's stock 4 at a time. The 8 points and a limit of 12 searches in 10 minutes slow that down, but this demonstration's catalogue is short enough to read in one go.</li>
       <li>The chat check knows the catalogue's generic names and small typing errors. It misses brand names, other alphabets, many names in other languages and descriptions.</li>
+      <li>A dishonest pharmacy could answer falsely, or spoil a rival's answer in the same message. The page then shows “No answer”, never a false “In stock” for the rival.</li>
+      <li>Without an AI key the page asks the pharmacies itself. That shows the sealed search and the reservation, not the agents: they understand your question, plan a visit and answer in your language.</li>
       <li>“What the AI read” covers requests made in this page. Code on a pharmacy's own site runs out of its sight.</li>
       <li>The sealing follows a well-known design, but this code has had no outside review.</li>
     </ul>

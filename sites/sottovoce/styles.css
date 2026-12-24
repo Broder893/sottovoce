@@ -89,9 +89,14 @@ section.yours, section.theirs { padding-top: 48px; padding-bottom: 88px; }
 section.yours h2 + p { margin-top: 12px; color: var(--night-soft); }
 section.theirs h2 + p { margin-top: 12px; color: var(--day-soft); }
 
-.stay { position: sticky; top: min(72px, calc(100vh - var(--height, 0px) - 24px)); }
+.stay, .assistant { position: sticky; top: min(72px, calc(100vh - var(--height, 0px) - 24px)); }
+.stay { z-index: 1; } /* its red tags lie over the light side */
 .stay h2:focus { outline: none; }
-.first { margin-top: 14px; padding-left: 14px; border-left: 3px solid var(--night-soft); font-size: 16px; }
+/* In reading order in the page, side by side here */
+.work > .yours.side { grid-area: 1 / 1; }
+.work > .theirs.side { grid-area: 1 / 2; }
+.work > #list { grid-area: 2 / 1; }
+.work > #assistant { grid-area: 2 / 2; align-self: start; }
 
 /* Picking */
 .picker { position: relative; margin-top: 28px; }
@@ -123,9 +128,23 @@ section.theirs h2 + p { margin-top: 12px; color: var(--day-soft); }
 .yours .empty { margin-top: 28px; padding: 22px 0; border-block: 1px dashed var(--night-line); color: var(--night-soft); }
 .ask { margin-top: 28px; padding: 13px 26px 14px; border: 0; border-radius: 4px; background: #fff; color: var(--night); font-size: 19px; font-weight: 700; }
 .ask:hover { background: #d9e3ef; }
+.no-key { margin-top: 10px; color: var(--night-soft); }
+.direct { margin-top: 20px; padding: 18px 20px 20px; background: var(--night-raised); border-left: 3px solid var(--night-soft); font-size: 16px; }
+.direct h3 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.direct h3:focus { outline: none; }
+.direct p, .direct ul { margin-top: 8px; }
+.direct li { padding: 5px 0; border-top: 1px solid var(--night-line); }
+.direct li small { color: var(--night-soft); overflow-wrap: anywhere; }
+.direct button:not(.quiet) { margin: 14px 10px 0 0; padding: 8px 14px 9px; border: 1px solid #a9bad0; border-radius: 4px; background: none; color: #fff; font-weight: 600; }
+.direct button.yes { border-color: #fff; background: #fff; color: var(--night); }
 .note { min-height: 27px; margin-top: 12px; font-size: 16px; }
 
-/* Results */
+/* Results. The visit is one more block of them. */
+.visit ol { margin-top: 12px; }
+.results.visit li { display: block; padding: 12px 0; }
+.visit li > * { display: block; }
+.visit li small { color: var(--night-soft); }
+.visit #visit-rows > p { margin-top: 12px; }
 .results, .reservations { margin-top: 36px; padding-top: 36px; border-top: 1px solid var(--night-line); }
 .results h3 { margin-top: 24px; font-size: 20px; font-weight: 600; line-height: 1.4; }
 .results h3 .tag { margin-right: 6px; }
@@ -290,17 +309,15 @@ footer { padding: 28px var(--edge) 40px; border-top: 1px solid var(--day-line); 
   html { scroll-padding-top: 16px; }
   body { font-size: 17px; }
   .split { display: flex; flex-direction: column; }
-  #list { order: 1; }
-  .theirs.side { order: 2; }
-  #assistant { order: 3; }
-  .side, .stay { position: static; }
+  .side, .stay, .assistant { position: static; }
+  .work > #assistant { align-self: auto; }
   section.yours, section.theirs { padding-top: 32px; padding-bottom: 48px; }
 
   /* The introduction is all light, so the first dark surface is the private one. */
   .hero .yours { background: var(--day); color: var(--day-text); }
   .bar { padding-top: 16px; padding-bottom: 8px; }
   nav.bar { justify-content: flex-start; padding-top: 0; }
-  h1 { display: block; padding: 20px var(--edge) 16px; font-size: 44px; }
+  h1 { display: block; text-wrap: balance; padding: 20px var(--edge) 16px; font-size: 44px; }
   h1 > .yours, h1 > .theirs { display: inline; padding: 0; }
   .lede { padding-bottom: 8px; font-size: 19px; }
   .example { padding-bottom: 0; }
@@ -323,11 +340,21 @@ footer { padding: 28px var(--edge) 40px; border-top: 1px solid var(--day-line); 
   .requests summary, .requests .stopped { grid-template-columns: minmax(0, 1fr) auto; }
   .requests summary span:first-child, .requests .stopped span { grid-column: 1 / -1; }
   .limits { columns: 1; }
+
+  /* The table becomes one block for each who, or its last columns would be cut. */
+  .table-scroll { overflow: visible; }
+  table { min-width: 0; }
+  table, caption, tbody, tr, tbody th, td { display: block; }
+  thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  tbody tr { padding: 14px 0; border-top: 1px solid var(--day-line); }
+  tbody :is(th, td) { padding: 3px 0; border: 0; }
+  td::before { content: attr(data-label) ": "; color: var(--day-soft); }
+
   .ticket .code { font-size: 26px; }
 
   /* Easy to press with a thumb */
   nav.bar a { display: inline-flex; align-items: center; min-height: 44px; }
-  .quiet, .results button, .ticket button, .guard button, .news button, summary, #agent-app .ns-settings-body button, #agent-app .ns-inputbar button, #agent-app .ns-consent-actions button, #agent-app .ns-devtoggle { min-height: 44px; }
+  .quiet, .results button, .ticket button, .direct button, .guard button, .news button, summary, #agent-app .ns-settings-body button, #agent-app .ns-inputbar button, #agent-app .ns-consent-actions button, #agent-app .ns-devtoggle { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

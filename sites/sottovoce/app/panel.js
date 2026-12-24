@@ -1,9 +1,10 @@
 // The dark side: the picker, the numbered list, the results, the reservations and the lost codes.
 import { CATALOGUE } from "../kit/catalogue.js";
+import { reserveWithoutAi, searchWithoutAi } from "./direct.js";
 import { $, el, redraw, shortTime } from "./dom.js";
 import { findNames } from "./names.js";
-import { findPharmacy } from "./pharmacies.js";
-import { MAX_ITEMS, search } from "./search.js";
+import { findPharmacy, PHARMACIES } from "./pharmacies.js";
+import { howToReserve, MAX_ITEMS, search, visitTime } from "./search.js";
 
 const AVAILABILITY = { now: "In stock now", tomorrow: "Can be ordered for tomorrow", not_listed: "Not listed", silent: "No answer", not_asked: "Not asked" };
 const note = (text) => ($("panel-note").textContent = text);
@@ -13,7 +14,7 @@ const listNumbers = (n) => (n === 1 ? "item 1" : `items ${Array.from({ length: n
 let options = []; // medicines shown under the search box
 let active = -1;
 let typing; // the pause after which the number of matches is announced
-let chat; // {ready(), send(text)}: ready returns what is missing, or ""
+let chat; // chatWith() in chat.js
 
 /** Medicines that fit what was typed, close spellings included. */
 export function suggest(typed, picked = []) {
@@ -117,7 +118,7 @@ function resultRow(medicine, row) {
   if (search.isReserved(row.pharmacy, medicine.id)) line.append(el("span", { className: "reserved", textContent: "Reserved", tabIndex: -1, "data-key": key }));
   else if (availability === "now" || availability === "tomorrow") {
     const ask = `Reserve item ${medicine.item} at ${row.name}.`;
-    line.append(el("button", { type: "button", onclick: () => say(ask), "aria-label": ask, "data-key": key }, "Reserve"));
+    line.append(el("button", { type: "button", onclick: () => reserve(row.pharmacy, medicine.item), "aria-label": ask, "data-key": key }, "Reserve"));
   }
   return line;
 }
@@ -130,8 +131,27 @@ function showResults() {
     ...list.map((m) => el("section", {},
       el("h3", {}, el("span", { className: "tag", textContent: `item ${m.item}` }), ` ${m.name} `, el("small", { textContent: m.form })),
       el("ul", {}, ...rows.map((row) => resultRow(m, row))))),
+    ...(search.direct ? [el("p", { className: "small", textContent: "No AI was used: this page asked the pharmacies itself. Reserve opens that pharmacy's own window, the only place where the name is read." })] : []),
     el("p", { className: "small", textContent: "“Not listed” is all a pharmacy's answer says: it never gives a reason." }),
   ]);
+}
+
+/** The visit the page planned for the agents' question, with the names they do not get. */
+function showVisit() {
+  const { visit, list } = search;
+  $("visit").hidden = !visit;
+  const name = (item) => list[item - 1]?.name;
+  const stop = (s) => el("li", {}, el("strong", { textContent: `${s.name}: ${visitTime(s.from)} to ${visitTime(s.to)}` }), el("span", { textContent: s.items.map(name).join(", ") }), el("small", { textContent: howToReserve(s) }));
+  redraw($("visit-rows"), visit, () => {
+    if (!visit) return [];
+    const { stops, missing, nearest } = visit;
+    const shown = stops.length ? stops : nearest?.stops ?? [];
+    return [
+      ...(stops.length ? [] : [el("p", { textContent: shown.length ? "Nothing fits the time you gave. The first visit that works:" : "No pharmacy that answered can be visited for this list in the next 3 days." })]),
+      el("ol", {}, ...shown.map(stop)),
+      ...(stops.length && missing.length ? [el("p", { textContent: `No stop then for: ${missing.map(name).join(", ")}.` })] : []),
+    ];
+  });
 }
 
 const medicineText = (id) => {
@@ -160,18 +180,18 @@ function showLost() {
     return el("div", { className: "ticket" },
       el("p", {}, el("strong", { textContent: medicineText(id) })),
       el("p", { textContent: `${name} may be holding it.` }),
-      el("button", { type: "button", onclick: () => reserveAgain(id, name), "aria-label": `Reserve again at ${name}: ${medicineText(id)}`, "data-key": `${pharmacy}-${id}` }, "Reserve again"));
+      el("button", { type: "button", onclick: () => reserveAgain(id, pharmacy), "aria-label": `Reserve again at ${name}: ${medicineText(id)}`, "data-key": `${pharmacy}-${id}` }, "Reserve again"));
   }));
 }
 
 /** The list may have changed since: the item goes back on it, because the assistant needs a number. */
-function reserveAgain(id, name) {
-  const missing = chat.ready();
+function reserveAgain(id, pharmacy) {
+  const missing = !chat.keyless() && chat.ready();
   if (missing) return note(missing);
   const item = () => search.list.find((m) => m.id === id)?.item;
   const { reason } = item() ? {} : search.add(id);
   if (reason) return note(reason);
-  say(`Reserve item ${item()} at ${name}.`);
+  reserve(pharmacy, item());
 }
 
 let watching;
@@ -245,9 +265,32 @@ function say(text) {
   note(missing);
 }
 
+/** Reserve through the assistant, or without it when there is none. */
+async function reserve(pharmacy, item) {
+  if (!chat.keyless()) return say(`Reserve item ${item} at ${findPharmacy(pharmacy).name}.`);
+  note("Check the item in the pharmacy's window, then confirm or close it there.");
+  const problem = await reserveWithoutAi(pharmacy, item);
+  if (problem) note(problem);
+}
+
+/** Without a key: say which sites the page would contact, and what the visitor can choose. */
+function offerDirect(open) {
+  $("direct").hidden = !open;
+  $("ask").setAttribute("aria-expanded", String(open));
+  if (open) $("direct-title").focus();
+}
+
+async function askWithoutAi() {
+  offerDirect(false);
+  $("ask").focus();
+  note("Asking the three pharmacies…");
+  const problem = await searchWithoutAi();
+  if (problem) note(problem);
+}
+
 function askAll() {
-  if (search.list.length > 0) return say(`Who has ${listNumbers(search.list.length)}?`);
-  const missing = chat.ready();
+  if (search.list.length > 0) return chat.keyless() ? offerDirect(true) : say(`Who has ${listNumbers(search.list.length)}?`);
+  const missing = !chat.keyless() && chat.ready();
   note(missing || "Pick a medicine first.");
   if (!missing) $("medicine").focus();
 }
@@ -272,11 +315,17 @@ export function startPanel(sendToChat) {
   box.addEventListener("blur", () => toggleOptions(false));
   $("medicine-options").addEventListener("mousedown", (event) => event.preventDefault()); // keep focus in the box
   $("ask").addEventListener("click", askAll);
-  // The list stays in view beside the chat. When it is taller than the window, its end does.
-  new ResizeObserver(([{ target }]) => target.style.setProperty("--height", `${target.offsetHeight}px`)).observe($("stay"));
+  $("direct-ask").addEventListener("click", askWithoutAi);
+  $("direct-connect").addEventListener("click", () => (offerDirect(false), chat.connect()));
+  $("direct-cancel").addEventListener("click", () => (offerDirect(false), $("ask").focus()));
+  $("direct-shops").replaceChildren(...PHARMACIES.map(({ name, origin }) => el("li", {}, name, " ", el("small", { textContent: new URL(origin).host }))));
+  // The list and the chat each stay in view beside the other. When one is taller than the window, its end does.
+  const height = new ResizeObserver((all) => all.forEach(({ target }) => target.style.setProperty("--height", `${target.offsetHeight}px`)));
+  for (const id of ["stay", "assistant"]) height.observe($(id));
   const show = () => {
     showList();
     showResults();
+    showVisit();
     showReservations();
     showLost();
     announce();

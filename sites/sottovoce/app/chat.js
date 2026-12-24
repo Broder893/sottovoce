@@ -3,8 +3,8 @@ import { $ } from "./dom.js";
 import { hideNews } from "./panel.js";
 import { search } from "./search.js";
 
-const connect = (text) => {
-  $("key-note").textContent = text;
+const connect = () => {
+  $("key-note").textContent = "Saving a key reloads this page and empties your list, so pick again after that.";
   $("connect").open = true;
   $("connect").scrollIntoView();
   $("ns-key").focus({ preventScroll: true });
@@ -12,14 +12,12 @@ const connect = (text) => {
 
 /** `engine()` is the runtime's engine, null while it loads and undefined when it failed. */
 export const chatWith = (engine) => ({
-  /** What must happen before a message can go, or "". */
+  /** The assistant cannot be asked in this visit: it has no key, or it did not load. */
+  keyless: () => engine() === undefined || (engine() !== null && needsKey(engine())),
+  connect,
+  /** What must happen before a message can go, or "". Not for a keyless visit. */
   ready() {
-    if (engine() === undefined) return "The assistant could not load, so it cannot ask for you. The pharmacies' own pages are linked below.";
     if (engine() === null) return "The assistant is still loading. Try again in a moment.";
-    if (needsKey(engine())) {
-      connect("Nobody was asked yet: the assistant needs your key first. Saving it reloads this page and empties your list, so pick again after that.");
-      return "Connect an AI provider first, above.";
-    }
     if (document.querySelector(".ns-inputbar").dataset.turnActive === "true") return "The assistant is still working on your last message. Try again when it has answered.";
     return "";
   },

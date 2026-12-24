@@ -24,17 +24,19 @@ async function startAssistant() {
     startChat();
     const missing = needsKey(engine);
     $("connect").classList.toggle("missing", missing);
-    $("connect-title").textContent = missing ? "First, connect an AI provider" : "AI model settings";
-    $("connect-first").hidden = !missing;
-    $("assistant-status").textContent = missing ? "Waiting for your AI provider key." : "Connected to this page.";
-    document.querySelector("#ns-msgs .ns-msg.bot").textContent = `${missing ? "First connect an AI provider, above. Then pick" : "Pick"} your medicines in the private list and ask me who has them. I only see their numbers, so please don't tell me their names. I can also reserve one, and ask a pharmacy about its opening hours.`;
+    $("connect").open = false; // the runtime opens it, which pushes the list off the screen
+    $("connect-title").textContent = missing ? "Connect an AI provider" : "AI model settings";
+    $("no-key").hidden = !missing;
+    $("assistant-status").textContent = missing ? "Waiting for your AI provider key, above." : "Connected to this page.";
+    document.querySelector("#ns-msgs .ns-msg.bot").textContent = "Pick your medicines in the private list and ask me who has them, or where you can collect them all after work. I only see their numbers, so please don't tell me their names. I can also reserve one.";
     $("ns-key").setAttribute("aria-describedby", "key-note");
     $("ns-profile-hint").textContent = ""; // it repeats the title in red before anything went wrong
     document.querySelector(".ns-start-actions").after(document.querySelector(".ns-key-help")); // the field first, then where to get a key
   } catch (error) {
     engine = undefined;
     $("connect").hidden = true;
-    $("assistant-status").textContent = "The assistant could not load. Your list still works, and the pharmacies' own pages are linked below.";
+    $("direct-connect").hidden = true;
+    $("assistant-status").textContent = "The assistant could not load. Your list still works: this page can ask the pharmacies itself.";
     console.error("Assistant startup failed", error);
   }
 }
