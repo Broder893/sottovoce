@@ -63,7 +63,7 @@ Il runtime permette una chiamata per farmacia a messaggio, 4 in totale.
 1. Il paziente sceglie la medicina nel riquadro e scrive "Who has it near me?". Gli agenti chiedono alle farmacie (una carta di consenso ciascuna, sotto i 140 caratteri) e la pagina apre le risposte.
 2. "Reserve it at Old Mill." Si apre la finestra di Old Mill, che decifra il nome, lo mostra e chiede conferma. Il codice torna solo sulla pagina: l'AI sa soltanto entro quando ritirare. Una prenotazione dura 2 ore di apertura.
 
-**Una domanda da agenti:** "I finish work at 18:00. Where can I collect everything today, in one stop?" L'agente capisce giorno e ora; `plan_visit` (`app/plan.js`) calcola tappe e orari dalle risposte cifrate e dagli orari di apertura; l'agente spiega. La pagina mostra lo stesso piano, con i nomi.
+**Una domanda da agenti:** "I finish work at 17:00. Where can I collect everything today, in one stop?" L'agente capisce giorno e ora; `plan_visit` (`app/plan.js`) calcola tappe e orari dalle risposte cifrate e dagli orari di apertura; l'agente spiega. La pagina mostra lo stesso piano, con i nomi.
 
 **Senza chiave:** la pagina può chiedere alle farmacie da sola (`app/direct.js`), con lo stesso ponte e la stessa finestra di prenotazione, dopo aver elencato i siti che contatta. Dice chiaramente che nessuna AI ha partecipato.
 

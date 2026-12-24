@@ -10,6 +10,7 @@
     "demo": "node scripts/dev.mjs --demo",
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
+    "new-pharmacy": "node scripts/new-pharmacy.mjs",
     "test": "node scripts/test.mjs",
     "check": "node scripts/check.mjs",
     "online": "node scripts/online.mjs",

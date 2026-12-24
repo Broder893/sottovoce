@@ -53,7 +53,7 @@ With the agents: add an API key under "Connect an AI provider". Then:
 2. Press "Ask the pharmacies" and allow the three contacts.
 3. Under item 1, press "Reserve" next to Old Mill Chemist. In the chat, press "Allow", then "Open Old
    Mill Chemist". Confirm in the window that opens.
-4. Ask "I finish work at 18:00. Where can I collect everything today, in one stop?" The page works out
+4. Ask "I finish work at 17:00. Where can I collect everything today, in one stop?" The page works out
    the plan from the pharmacies' answers and opening times, and the assistant explains it.
 5. In "What the AI read", search for "methylphenidate".
 
@@ -67,6 +67,7 @@ npm run setup        # Claude Code settings, official kit, git, checks
 npm run dev          # the four sites: open http://127.0.0.1:8080
 npm run test         # tests, no key needed
 npm run check        # build, tests, and the challenge's conformance check (takes minutes)
+npm run new-pharmacy -- fern_hill --name "Fern Hill Pharmacy"   # a new pharmacy from the kit
 npm run online       # prepare the sites for Cloudflare Workers, in dist/. Publishes nothing
 ```
 
@@ -77,7 +78,8 @@ Tests and checks use a scripted model instead.
 
 - `sites/`: what each origin serves. `sites/sottovoce` is the patient's page.
 - `kit/`: the encrypted search, the pharmacy server and the pharmacy's agent.
-  [`kit/README.md`](kit/README.md) shows how to add a pharmacy.
+  [`kit/README.md`](kit/README.md) shows how to add a pharmacy with one command, and how to use the
+  sealed search for something else. `node kit/examples/private-question.mjs` is a small example.
 - `servers/`: each pharmacy's stock and its Cloudflare entry, which browsers never get. The stock is
   invented, so it is in this repository. A real pharmacy would keep it to itself.
 - `tests/`: the sites' tests, kept out of the served folders.

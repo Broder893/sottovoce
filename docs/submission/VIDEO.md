@@ -15,7 +15,7 @@ Sotto i 2 minuti, pubblico su YouTube, in inglese o con sottotitoli inglesi. La 
 | 1:34 | `npm run new-pharmacy`, poi la farmacia nuova | All three pharmacies use the same open source kit. One command makes a new one. |
 | 1:44 | Di nuovo la prima schermata. Fine a 1:52 | The pharmacies are invented. The sealed search is real, and the code is open. |
 
-**Variante, se c'è spazio:** al posto di "Ask the pharmacies" scrivi *"I finish work at 18:00. Where can I collect both today, in one stop?"* e a 0:49 mostra "Your visit": è la domanda che spiega meglio a che servono gli agenti. Provala prima con lo stesso modello che userai.
+**Variante, se c'è spazio:** al posto di "Ask the pharmacies" scrivi *"I finish work at 17:00. Where can I collect both today, in one stop?"* e a 0:49 mostra "Your visit": è la domanda che spiega meglio a che servono gli agenti. Provala prima con lo stesso modello che userai.
 
 ## Prima di registrare
 - [ ] Usa i siti online: gli indirizzi si vedono nelle carte di consenso.

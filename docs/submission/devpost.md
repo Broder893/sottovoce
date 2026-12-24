@@ -22,7 +22,7 @@ You pick up to four medicines in a private panel. From then on, the AI knows the
 
 - **Ask.** Sottovoce's agent contacts the agents of three pharmacies, each on its own website. You approve each contact first.
 - **Compare.** Each pharmacy answers a sealed question that it cannot read. Your page works out who has what, and the assistant explains it: in stock now, can be ordered for tomorrow, or not listed.
-- **Plan.** Ask "I finish work at 18:00. Where can I collect everything today, in one stop?" The agent turns that into a day and a time, the page works out the stops from the answers and the opening times, and the agent explains them.
+- **Plan.** Ask "I finish work at 17:00. Where can I collect everything today, in one stop?" The agent turns that into a day and a time, the page works out the stops from the answers and the opening times, and the agent explains them.
 - **Reserve.** Only the pharmacy you choose can read the name. It shows it to you in its own window, and you confirm there. The code appears on your side of the page, and the AI never gets it.
 
 No AI key at hand? The page can also ask the pharmacies by itself. The sealed search and the reservation are the same, and the page says that no AI took part.
@@ -51,8 +51,8 @@ I built the project with Claude Code as my coding assistant.
 
 The pharmacy side is a kit, open source under the Apache 2.0 licence. All three pharmacies here are made from it.
 
-- **A new pharmacy** copies two folders, fills in its details and its stock, and styles its own page. The agent, the private stock server and the reservation window come with the kit.
-- **The sealed search is one file** with no dependencies. It runs in the browser, in Node.js and on Cloudflare's engine. Another agentic website can use it to ask "do you have this?" without saying what "this" is.
+- **A new pharmacy** starts with one command, `npm run new-pharmacy -- fern_hill --name "Fern Hill Pharmacy"`. It takes about a second and gives a working site to edit: details, stock and style. The agent, the private stock server and the reservation window come with the kit.
+- **The sealed search is one file** with no dependencies. It runs in the browser, in Node.js and on Cloudflare's engine. Another agentic website can use it to ask "do you have this?" without saying what "this" is. A second example in the kit does it for a legal advice service.
 
 ## Challenges I ran into
 
@@ -97,7 +97,7 @@ javascript, html, css, web-crypto, x25519, cloudflare-workers, durable-objects, 
 2. In the private list, type "methylph" and pick Methylphenidate, 18 mg. Add Salbutamol the same way.
 3. Press "Ask the pharmacies" and allow the three contacts.
 4. Under item 1, press "Reserve" next to Old Mill Chemist. In the chat, press "Allow", then "Open Old Mill Chemist". Confirm in the window that opens.
-5. Ask "I finish work at 18:00. Where can I collect everything today, in one stop?"
+5. Ask "I finish work at 17:00. Where can I collect everything today, in one stop?"
 6. Scroll to "What the AI read" and search for "methylphenidate".
 
 Public agent network file: [address of sottovoce.network.json]

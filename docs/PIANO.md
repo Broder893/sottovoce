@@ -34,9 +34,9 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] Quattro revisioni indipendenti: giuria, sicurezza, primo uso, test
 - [x] Chiuso il buco: una prenotazione sigillata non può più andare alla farmacia sbagliata
 - [x] Prova senza chiave: ricerca e prenotazione vere, a 1440 e 393 px, in locale
-- [x] "Una sola tappa dopo le 18": piano calcolato dalla pagina
+- [x] "Una sola tappa dopo il lavoro": piano calcolato dalla pagina
 - [ ] La stessa domanda con un modello vero
-- [ ] `npm run new-pharmacy` e un secondo esempio senza farmacie
+- [x] `npm run new-pharmacy` (0,6-0,8 s misurati) e un secondo esempio senza farmacie
 - [ ] Tutto ripubblicato online
 
 ## 4. Online (4-6 gennaio)
