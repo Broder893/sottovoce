@@ -16,6 +16,8 @@ const MINUTE = 60_000;
 const WINDOW_MS = 10 * MINUTE;
 const LIMITS = { "/api/answer": 12, "/api/open": 30, "/api/reserve": 10 };
 export const MAX_HOLDS = 200;
+const MAX_HOLDS_EACH = 3; // for one visitor
+export const MAX_COUNTS = 5000; // about 110 kB, and Cloudflare limits the size of one stored value
 const MAX_BODY = 4096;
 const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // none that look alike
 
@@ -66,7 +68,7 @@ export class PharmacyServer {
   /**
    * `shop` is the public shop.js: its id, hours and time zone.
    * `storage` needs async get(key), put(key, value) and delete(key), like a Durable Object's.
-   * When it also has setAlarm(time), call forgetVisitors() at that time.
+   * When it also has setAlarm(time), call forgetExpired() at that time. Only the last one set counts.
    * Run one instance per pharmacy: it orders reservations and counts requests.
    */
   constructor({ shop, stock, storage, now = Date.now }) {
@@ -76,7 +78,7 @@ export class PharmacyServer {
     this.queue = Promise.resolve();
   }
 
-  /** `client` is the visitor's address, used only to limit how often they ask. */
+  /** `client` is the visitor's address, used only to limit how often they ask and how much they hold. */
   async handle(request, client) {
     const { pathname, origin } = new URL(request.url);
     if (!Object.hasOwn(LIMITS, pathname)) return refuse(404, "Not found.");
@@ -96,7 +98,7 @@ export class PharmacyServer {
     try {
       if (pathname === "/api/answer") return json(await this.answer(body));
       if (pathname === "/api/open") return json(await this.open(body));
-      return json(await this.reserve(body));
+      return json(await this.reserve(body, client));
     } catch (error) {
       if (error instanceof TypeError) return refuse(400, "The request is not readable.");
       throw error;
@@ -105,28 +107,46 @@ export class PharmacyServer {
 
   /**
    * The counts are stored, because Cloudflare forgets what is in memory after a few quiet seconds.
-   * They hold salted hashes in place of addresses, and last 10 minutes.
+   * They hold salted hashes in place of addresses, and last 10 minutes. When there are too many,
+   * who is not among them yet has to wait for the next 10 minutes.
    */
   isOverLimit(pathname, client) {
     return this.inTurn(async () => {
       let visitors = await this.storage.get("visitors");
       if (!visitors || this.now() >= visitors.until) {
         visitors = { until: this.now() + WINDOW_MS, salt: crypto.randomUUID(), counts: {} };
-        await this.storage.setAlarm?.(visitors.until);
+        await this.storage.put("visitors", visitors);
+        await this.setNextAlarm();
       }
       const key = await shortHash(visitors.salt, pathname, visitorAt(client));
       const count = visitors.counts[key] ?? 0;
-      if (count >= LIMITS[pathname]) return true;
+      if (count >= LIMITS[pathname] || (!count && Object.keys(visitors.counts).length >= MAX_COUNTS)) return true;
       visitors.counts[key] = count + 1;
       await this.storage.put("visitors", visitors);
       return false;
     });
   }
 
-  forgetVisitors() {
+  /** Delete the counts and the holds that have ended. */
+  forgetExpired() {
     return this.inTurn(async () => {
       if ((await this.storage.get("visitors"))?.until <= this.now()) await this.storage.delete("visitors");
+      const holds = await this.holds();
+      if (holds.length) {
+        await this.storage.put("holds", holds);
+      } else {
+        await this.storage.delete("holds");
+        await this.storage.delete("holdsSalt");
+      }
+      await this.setNextAlarm();
     });
+  }
+
+  /** There is only one alarm, so it is for whatever ends first. */
+  async setNextAlarm() {
+    const [visitors, holds = []] = [await this.storage.get("visitors"), await this.storage.get("holds")];
+    const ends = [...(visitors ? [visitors] : []), ...holds].map(({ until }) => until);
+    if (ends.length) await this.storage.setAlarm?.(Math.min(...ends));
   }
 
   /** Run one at a time, so two patients cannot get the same last pack. */
@@ -196,8 +216,11 @@ export class PharmacyServer {
     return collection(when, this.now(), this.shop).until;
   }
 
-  /** `when` is what the patient saw and agreed to. The same letter twice gets the same code. */
-  async reserve(body) {
+  /**
+   * `when` is what the patient saw and agreed to. The same letter twice gets the same code.
+   * A hold keeps a salted hash of the visitor's address, and the salt goes with the last hold.
+   */
+  async reserve(body, client) {
     const { id } = await this.read(body?.letter);
     const { from: key } = body.letter; // a one-time key, authenticated by the letter's seal
     return this.inTurn(async () => {
@@ -208,8 +231,15 @@ export class PharmacyServer {
         if (!when) return { ok: false, reason: "It is no longer available here." };
         if (when !== body.when) return { ok: false, reason: "The availability changed. Check it again before reserving." };
         if (holds.length >= MAX_HOLDS) return { ok: false, reason: "This pharmacy cannot take more reservations right now." };
-        hold = { key, id, when, code: newCode(this.shop.shop), until: this.holdEnd(when) };
+        const salt = (holds.length && (await this.storage.get("holdsSalt"))) || crypto.randomUUID();
+        const by = await shortHash(salt, visitorAt(client));
+        if (holds.filter((h) => h.by === by).length >= MAX_HOLDS_EACH) {
+          return { ok: false, reason: `There are already ${MAX_HOLDS_EACH} reservations here from your internet connection. Try again when one of them ends.` };
+        }
+        hold = { key, id, when, by, code: newCode(this.shop.shop), until: this.holdEnd(when) };
+        await this.storage.put("holdsSalt", salt);
         await this.storage.put("holds", [...holds, hold]);
+        await this.setNextAlarm();
       }
       return { ok: true, code: hold.code, when: hold.when, heldUntil: new Date(hold.until).toISOString() };
     });

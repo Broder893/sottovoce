@@ -15,7 +15,7 @@ export const counterFor = (shop, stock) =>
     }
 
     alarm() {
-      return this.server.forgetVisitors();
+      return this.server.forgetExpired();
     }
   };
 
