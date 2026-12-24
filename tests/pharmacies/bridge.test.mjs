@@ -215,6 +215,8 @@ test("reserve: an item for tomorrow says so, and the window goes back after a mi
 test("reserve: the window ends before the runtime's 180 seconds, whatever the visitor does", async () => {
   let receipt = call("reserve_sealed_item", await sealedFor(NOW.id));
   await see("You have 2.5 minutes to decide.");
+  // The first line, because on a phone the buttons cover the end of the list.
+  assert.match(walk(document.body).find((n) => n.tag === "li").textContent, /^You have 2\.5 minutes/);
   mock.timers.tick(130 * SECOND - 1);
   assert.ok(!shown().includes("left to decide"));
   mock.timers.tick(1);
