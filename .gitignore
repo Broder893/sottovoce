@@ -7,6 +7,11 @@ vendor/
 .env
 .env.*
 !.env.example
-.claude/settings.local.json
-CLAUDE.local.md
 *.log
+
+# One person's notes and settings
+notes/
+CLAUDE.local.md
+.claude/commands/
+.claude/settings.local.json
+.claude/worktrees/

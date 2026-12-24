@@ -1,18 +1,13 @@
 # Sottovoce
 
-Entry for the Open Agentic Web Challenge (Cognizant, Devpost). A patient's site and several
-pharmacy sites, each on its own origin. Their agents find who has a medicine without the AI or
-the pharmacies learning which one; only the pharmacy the patient reserves at reads the name.
-Deadline: **11 January 2027, 17:00 Italian time**. Solo developer. Talk to the user in
-Italian; write code, comments, site text, README and submission text in English.
+A patient's site and several pharmacy sites, each on its own origin. Their agents find who has a
+medicine without the AI or the pharmacies learning which one; only the pharmacy the patient reserves
+at reads the name. Code, comments, site text and documents are in English.
 
 ## Read first
-- `docs/PIANO.md`: phases with checkboxes. Work on the first unfinished phase; tick items when verified.
-- `docs/PROGETTO.md`: product, data model, agents, actions, demo script, scope limits.
-- `docs/REGOLE.md`: what must be submitted and what disqualifies.
-- `docs/FONTI.md`: the only facts and figures we may cite, with their caveats.
-- Official spec: `vendor/agentic-web/docs/worldwide_agentic_web_mvp_spec.md`
-- Working linked example: `vendor/agentic-web/examples/guesthouse_agentified` and `harbor_tours_agentified`
+- `docs/DESIGN.md`: who learns what, the sealed search, agents, actions and known limits.
+- `docs/DEPLOY.md`: how the sites go online.
+- Official spec: `vendor/agentic-web/docs/worldwide_agentic_web_mvp_spec.md` (after `npm run setup`)
 
 ## Commands
 - `npm run doctor`: is this computer ready
@@ -23,7 +18,7 @@ Italian; write code, comments, site text, README and submission text in English.
 - `npm run check`: everything, including the judges' conformance check (takes minutes; stop `dev` first)
 - `npm run new-pharmacy -- <id> --name "<Name>"`: make a pharmacy from the kit
 - `npm run online`: prepare `dist/` for Cloudflare. `-- --try` serves it with Cloudflare's engine here, `-- --deploy`
-  publishes (ask first), then `npm run check -- --online`. Steps in `docs/ONLINE.md`
+  publishes (ask first), then `npm run check -- --online`. Steps in `docs/DEPLOY.md`
 
 ## Layout
 - `kit/`: what any pharmacy can reuse, explained in `kit/README.md`. `kit/sealed-search.js` is the encrypted search; tests in `kit/tests/`.
@@ -34,7 +29,6 @@ Italian; write code, comments, site text, README and submission text in English.
 - `servers/<pharmacy>/`: private stock and Cloudflare entry. Never copy these into `sites/`.
 - `sites/`: one folder per site, each deployed on its own origin.
 - `tests/`: the sites' tests. Never in `sites/`, where they would be served.
-- `claude-config/`: source of `.claude/settings.json` and commands, copied once by `npm run setup`.
 - `sites.json`: which sites the scripts use, with ports and network names.
 - `.claude/skills/agentify-website/`: the official skill. Use it to agentify a site and for all linking work.
 - `vendor/agentic-web/`: official repository, read only, not in git.
@@ -53,8 +47,8 @@ Italian; write code, comments, site text, README and submission text in English.
 - Never ask for, print or commit an API key. The user types it in the page's own settings panel.
 - Store times in UTC; show them with the time zone.
 - Pharmacies, stock and reservations are invented, and the pages say so. Generic medicine names only,
-  never brands (see `docs/REGOLE.md`).
+  never brands.
 - Partner calls: at most 1 per partner network and 4 in total per visitor message, 90 s, no chat history.
   The consent card shows 140 characters, so keep requests shorter.
-- Before saying something works, run it. Before ticking a phase, run `npm run check`.
+- Before saying something works, run it. Before calling a change done, run `npm run check`.
 - Commit small working steps. Never push or deploy without asking.

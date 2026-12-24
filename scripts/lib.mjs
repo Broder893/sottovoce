@@ -22,7 +22,7 @@ export function loadSites(wanted = () => true) {
   if (missing.length > 0) {
     console.error("Not built yet (no agent-manifest.json):");
     for (const s of missing) console.error(`  ${s.folder}`);
-    console.error(demo ? "Run: npm run kit:update" : "See docs/PIANO.md. To see the official example instead: npm run demo");
+    console.error(demo ? "Run: npm run kit:update" : "No site is ready to serve. To see the official example instead: npm run demo");
     process.exit(1);
   }
   return sites;
@@ -32,7 +32,7 @@ export const localOrigin = (s) => `http://${s.host}:${s.port}`;
 export function onlineOrigin(s) {
   const { account } = JSON.parse(readFileSync(join(ROOT, "sites.json"), "utf8"));
   if (!account) {
-    console.error('Write your workers.dev name in sites.json, as "account". See docs/ONLINE.md.');
+    console.error('Write your workers.dev name in sites.json, as "account". See docs/DEPLOY.md.');
     process.exit(1);
   }
   if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(account)) {
