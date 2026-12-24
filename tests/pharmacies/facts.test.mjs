@@ -56,7 +56,8 @@ test("the chat starts with a short plain sentence, with a key and without one", 
 });
 
 // The height of the smallest phone link's text on each page, measured in a browser.
-const PHONE_TEXT = { harbour_street: 16, lantern: 19, old_mill: 25 }[SHOP.shop];
+// A new pharmacy's page starts as Old Mill's.
+const PHONE_TEXT = { harbour_street: 16, lantern: 19 }[SHOP.shop] ?? 25;
 
 test("phone links are at least 24 px tall, and 44 px on phones", async () => {
   const css = await readFile(new URL("styles.css", site), "utf8");
