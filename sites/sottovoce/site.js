@@ -35,7 +35,6 @@ async function startAssistant() {
   } catch (error) {
     engine = undefined;
     $("connect").hidden = true;
-    $("direct-connect").hidden = true;
     $("assistant-status").textContent = "The assistant could not load. Your list still works: this page can ask the pharmacies itself.";
     console.error("Assistant startup failed", error);
   }

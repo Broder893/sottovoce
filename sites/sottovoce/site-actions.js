@@ -31,8 +31,9 @@ export function registerActions(actions, search = pageSearch) {
   });
   actions.register({
     name: "plan_visit",
-    description: "Work out where and when to collect the listed items, in as few stops as possible, from the last results and the pharmacies' opening times. Call it after open_answers, or alone when the current list already has results, whenever the visitor gives a day or a time, asks for one stop or asks where to go first. Times are on the pharmacies' clock. If ok is false, tell the visitor the reason, or search first when it says so.",
+    description: "Last step of a search when a visit is asked for: use it in place of open_answers. Opens the sealed answers, if there are any, and works out where and when to collect the listed items, in as few stops as possible. Call it alone when the current list already has results. Use it whenever the visitor gives a day or a time, asks for one stop or asks where to go first. Times are on the pharmacies' clock. If ok is false, tell the visitor the reason, or search first when it says so.",
     effect: "read",
+    slyData: { reads: PHARMACIES.map((p) => `sealed_answer_${p.id}`) },
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -42,7 +43,7 @@ export function registerActions(actions, search = pageSearch) {
         before: { type: "string", maxLength: 5, description: "The latest time as HH:MM. Leave it out if not given." },
       },
     },
-    execute: (args) => search.plan(args),
+    execute: (args, { slyData } = {}) => search.openAndPlan(slyData, args),
   });
   actions.register({
     name: "seal_reservation",

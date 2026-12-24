@@ -1,4 +1,5 @@
 // The runtime's chat, made part of this page: sending to it, reading it aloud and by keyboard.
+import { isAsking } from "./direct.js";
 import { $ } from "./dom.js";
 import { hideNews } from "./panel.js";
 import { search } from "./search.js";
@@ -17,7 +18,7 @@ const working = () => document.querySelector(".ns-inputbar").dataset.turnActive 
 /** Stop a second message pressed while the first is on its way. Runs before the runtime's own handlers. */
 function stopSecond(event) {
   if (working() || !$("ns-input").value.trim()) return; // then it guides the agents, or it is empty
-  if (sending) {
+  if (sending || isAsking()) {
     event.preventDefault();
     return event.stopImmediatePropagation();
   }
@@ -29,10 +30,12 @@ function stopSecond(event) {
 export const chatWith = (engine) => ({
   /** The assistant cannot be asked in this visit: it has no key, or it did not load. */
   keyless: () => engine() === undefined || (engine() !== null && needsKey(engine())),
+  canConnect: () => engine() !== undefined,
   connect,
   /** What must happen before a message can go, or "". Not for a keyless visit. */
   ready() {
     if (engine() === null) return "The assistant is still loading. Try again in a moment.";
+    if (isAsking()) return "The pharmacies are still being asked.";
     if (sending || working()) return "The assistant is still working on your last message. Try again when it has answered.";
     return "";
   },

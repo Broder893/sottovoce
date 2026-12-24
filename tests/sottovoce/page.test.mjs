@@ -170,3 +170,25 @@ test("the announcement says which pharmacies are missing from the results", () =
     [[1], [skipped, skipped, skipped], "No pharmacy was asked."],
   ]) assert.equal(resultsText(items, rows), text);
 });
+
+test("when the assistant fails before any answer is open, the page offers to ask itself", async () => {
+  const nodes = {};
+  const before = globalThis.document;
+  const node = () => ({ hidden: true, textContent: "", querySelector: () => null });
+  globalThis.document = { getElementById: (id) => (nodes[id] ??= node()) };
+  globalThis.IntersectionObserver = class { observe() {} disconnect() {} };
+  const fail = async (openIt) => {
+    const run = trace.start("run");
+    assert.equal(nodes.direct.hidden, true, "a new message takes the offer away");
+    const { sly_data: { sealed_searches: searches } } = await search.seal();
+    trace.start("remote_call", { peerOrigin: HOST, requestPayload: { sly_data: { sealed_searches: {} } } });
+    if (openIt) await search.open({ sealed_answer_old_mill: await pharmacies.answer("old_mill", searches) });
+    trace.fail(run, new Error("90 seconds"));
+    return !nodes.direct.hidden;
+  };
+  assert.deepEqual([await fail(false), await fail(true)], [true, false]);
+  const run = trace.start("run");
+  trace.fail(run, new Error("no search in it"));
+  assert.equal(nodes.direct.hidden, true);
+  globalThis.document = before;
+});

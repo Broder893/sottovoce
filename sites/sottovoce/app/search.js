@@ -39,6 +39,7 @@ const newMessage = () => ({
   secrets: null, // one sealed-search state per pharmacy
   asked: new Map(), // pharmacies contacted -> the sly_data keys handed to their agents
   allowed: new Set(), // pharmacies this message may contact, from the moment the visitor is asked
+  opened: -1, // how many sealed answers had come back when they were last opened
   writers: new Map(), // sly_data key -> the pharmacies that wrote it
   reserving: null, // {id, pharmacy, letter, mayHold}; mayHold is what its window ended with
 });
@@ -125,6 +126,11 @@ export class PrivateSearch extends EventTarget {
   /** The current results came without the agents, so no AI read them. */
   get direct() {
     return this.#direct;
+  }
+
+  /** This message sealed a search and nobody has opened an answer yet. */
+  get unanswered() {
+    return this.#message.secrets !== null && this.#message.opened < 0;
   }
 
   /** Every code of this visit. `ended`: the pharmacy no longer holds it. */
@@ -234,6 +240,7 @@ export class PrivateSearch extends EventTarget {
   async open(slyData = {}) {
     const [{ asked, secrets }, picks] = [this.#message, this.#picks];
     if (!secrets) return refuse("There is no sealed search in this message. Seal the search and ask the pharmacies first.");
+    this.#message.opened = this.#message.writers.size;
     const rows = await Promise.all(PHARMACIES.map(async ({ id }) => {
       try {
         const key = `sealed_answer_${id}`;
@@ -256,6 +263,14 @@ export class PrivateSearch extends EventTarget {
     this.#changed();
     // status() leaves openNow out: later in the chat it may no longer be true.
     return { ok: true, results: rows.map(([id, row]) => ({ ...this.#row(findPharmacy(id), row), ...(row.answered ? { openNow: row.hours ?? "unknown" } : {}) })) };
+  }
+
+  /** Plan a visit, and first open what came back in this message and is not open yet: one step less for the agents. */
+  async openAndPlan(slyData, args) {
+    const { asked, opened, secrets, writers } = this.#message;
+    if (secrets && asked.size === 0) return refuse("The search is sealed, but no pharmacy was asked. Ask them now, then call this again.");
+    if (secrets && writers.size > opened) await this.open(slyData);
+    return this.plan(args);
   }
 
   /** Where and when to collect the items, worked out from the last results. Changes nothing outside the page. */

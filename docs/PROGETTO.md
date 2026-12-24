@@ -65,7 +65,7 @@ Il runtime permette una chiamata per farmacia a messaggio, 4 in totale.
 
 **Una domanda da agenti:** "I finish work at 17:00. Where can I collect everything today, in one stop?" L'agente capisce giorno e ora; `plan_visit` (`app/plan.js`) calcola tappe e orari dalle risposte cifrate e dagli orari di apertura; l'agente spiega. La pagina mostra lo stesso piano, con i nomi.
 
-**Senza chiave:** la pagina può chiedere alle farmacie da sola (`app/direct.js`), con lo stesso ponte e la stessa finestra di prenotazione, dopo aver elencato i siti che contatta. Dice chiaramente che nessuna AI ha partecipato.
+**Senza chiave:** la pagina può chiedere alle farmacie da sola (`app/direct.js`), con lo stesso ponte e la stessa finestra di prenotazione, dopo aver elencato i siti che contatta. Dice chiaramente che nessuna AI ha partecipato. Propone la stessa cosa quando l'assistente non finisce entro i 90 secondi.
 
 **Guardia della chat:** se il paziente scrive nella chat il nome di una medicina del catalogo, la pagina ferma il messaggio prima dell'invio e propone il riquadro privato. È codice, non un'istruzione al modello. Un secondo controllo, prima dell'invio, ferma qualunque richiesta al modello che contenga un nome del catalogo.
 

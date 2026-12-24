@@ -1,6 +1,6 @@
 // The same sealed search and reservation without the assistant: no AI and no agent takes part, the
 // page asks the pharmacies' own code itself. It is for a visitor without an AI key, or when the
-// assistant could not load. The runtime's bridge carries the sealed values, as it does for agents.
+// assistant could not load. The search is also for a message that the assistant did not finish. The runtime's bridge carries the sealed values, as it does for agents.
 import { findPharmacy, PHARMACIES } from "./pharmacies.js";
 import { search } from "./search.js";
 
@@ -11,6 +11,7 @@ const transport = import("../runtime/action-transport.js").catch(() => null);
 const NOT_STARTED = /not exposed to this caller|requires its own confirmation window|^Invalid /; // the pharmacy's bridge refused
 const SILENT_AFTER = 20_000;
 let busy = false;
+export const isAsking = () => busy;
 
 /** One message without the agents. `ask` returns the sly_data that came back. */
 async function message(ask) {
@@ -73,7 +74,7 @@ export const reserveWithoutAi = (pharmacy, item) => message(async (outcome) => {
   const { name } = findPharmacy(pharmacy);
   const client = await bridgeOf(pharmacy);
   let watch;
-  // Without a key no agent can need this prompt, and saving a key reloads the page.
+  // Only for a visit without a key: no agent can need this prompt then, and saving a key reloads the page.
   (await transport).setActionWindowPrompt(async ({ url }) => {
     const opened = window.open(url, "_blank", "popup,width=700,height=650");
     if (!opened) throw new Error("Your browser blocked the pharmacy's window. Allow pop-ups for this page, then press Reserve again.");

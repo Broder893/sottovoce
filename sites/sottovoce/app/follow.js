@@ -1,7 +1,7 @@
 // Follows the runtime's trace: who asks the model, which pharmacy is contacted, what it hands
 // back, and when a message ends.
 import { replaceNames } from "./names.js";
-import { clearNews } from "./panel.js";
+import { clearNews, offerAfterFailure } from "./panel.js";
 import { findPharmacy, pharmacyAt } from "./pharmacies.js";
 import { search } from "./search.js";
 
@@ -90,7 +90,10 @@ export function follow(engine, trace, log) {
       }
       // If the model itself wrote a name, the barrier would stop every later message.
       for (const turn of engine.history) turn.content = replaceNames(turn.content, () => "[name removed]");
-      search.endMessage(engine.slyData, event.status === "error");
+      const failed = event.status === "error";
+      const unanswered = failed && search.unanswered;
+      search.endMessage(engine.slyData, failed);
+      if (unanswered) offerAfterFailure();
     },
     model_call(event, start) {
       if (!start) return;

@@ -31,13 +31,14 @@ Le date sono una proposta: spostale in base agli esami.
 - [x] `npm run check` passa (modello simulato; resta solo l'avviso HTTPS, che sparisce online)
 
 ## 3 bis. Più ambizioso (24 dicembre)
-- [x] Cinque revisioni indipendenti: giuria, sicurezza, primo uso, test, risultato finale. Test 241 su 241, controllo dei giudici 22 su 22 con il motore di Cloudflare in locale
+- [x] Cinque revisioni indipendenti: giuria, sicurezza, primo uso, test, risultato finale. Test tutti riusciti, controllo dei giudici 22 su 22 con il motore di Cloudflare in locale
 - [x] Chiuso il buco: una prenotazione sigillata non può più andare alla farmacia sbagliata
 - [x] Prova senza chiave: ricerca e prenotazione vere, a 1440 e 393 px, in locale
 - [x] "Una sola tappa dopo il lavoro": piano calcolato dalla pagina
-- [ ] La stessa domanda con un modello vero
+- [x] Ripubblicato online il 24 dicembre: controllo dei giudici 22 su 22 (4 ripetuti dopo errori di rete), ricerca e prenotazione senza chiave riuscite
+- [ ] La stessa domanda con un modello vero. Primo tentativo il 24 dicembre con `nvidia/nemotron-3.5-lightning:free`: nome mai visto in 13 richieste, ma le farmacie interpellate una alla volta e 90 s superati. Dopo: 10 richieste invece di 14, e se l'assistente non finisce la pagina propone di chiedere da sola
 - [x] `npm run new-pharmacy` (0,6-0,8 s misurati) e un secondo esempio senza farmacie
-- [ ] Tutto ripubblicato online
+- [ ] Ripubblicata anche questa correzione
 
 ## 4. Online (4-6 gennaio)
 - [x] `npm run online`: prepara i siti con indirizzi HTTPS e intestazioni giuste (`docs/ONLINE.md`). Provato con il motore di Cloudflare in locale

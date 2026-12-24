@@ -131,7 +131,7 @@ function showResults() {
     ...list.map((m) => el("section", {},
       el("h3", {}, el("span", { className: "tag", textContent: `item ${m.item}` }), ` ${m.name} `, el("small", { textContent: m.form })),
       el("ul", {}, ...rows.map((row) => resultRow(m, row))))),
-    ...(search.direct ? [el("p", { className: "small", textContent: "No AI was used: this page asked the pharmacies itself. Reserve opens that pharmacy's own window, the only place where the name is read." })] : []),
+    ...(search.direct ? [el("p", { className: "small", textContent: `No AI was used: this page asked the pharmacies itself.${chat.keyless() ? " Reserve opens that pharmacy's own window, the only place where the name is read." : ""}` })] : []),
     el("p", { className: "small", textContent: "“Not listed” is all a pharmacy's answer says: it never gives a reason." }),
   ]);
 }
@@ -204,6 +204,7 @@ export function hideNews() {
 /** A new message starts, so what was said about the last one goes. */
 export function clearNews() {
   hideNews();
+  $("direct").hidden = true;
   note("");
 }
 
@@ -214,7 +215,7 @@ function arrived(section, text, button) {
   $("news-text").textContent = text;
   $("news-show").textContent = button;
   $("news-show").onclick = () => {
-    const title = $(section).querySelector("h2");
+    const title = $(section).querySelector("h2, h3");
     hideNews();
     title.scrollIntoView();
     title.focus({ preventScroll: true });
@@ -226,7 +227,7 @@ function arrived(section, text, button) {
     $("news").hidden = false;
     if (atEnd) messages.scrollTop = messages.scrollHeight; // the bar takes some of their room
   }, { rootMargin: "-50px 0px 0px", threshold: 0.99 }); // below the labels
-  watching.observe($(section).querySelector("section, .ticket"));
+  watching.observe($(section).querySelector("section, .ticket") ?? $(section));
 }
 
 /** What to say when results arrive: what was found, and which pharmacies are missing from it. */
@@ -276,11 +277,26 @@ async function reserve(pharmacy, item) {
 /** Without a key: say which sites the page would contact, and what the visitor can choose. */
 function offerDirect(open) {
   $("direct").hidden = !open;
+  $("direct-title").textContent = "Ask without the assistant?";
+  $("direct-why").textContent = "The assistant needs an AI key. Without one, this page can ask these sites itself:";
+  $("direct-connect").hidden = !chat.keyless() || !chat.canConnect();
   $("ask").setAttribute("aria-expanded", String(open));
   if (open) $("direct-title").focus();
 }
 
+/** The assistant ran out of time, or failed, before anybody saw an answer. */
+export function offerAfterFailure() {
+  $("direct").hidden = false;
+  $("direct-title").textContent = "The assistant did not finish";
+  $("direct-why").textContent = "Some AI models are slow. This page can ask these sites itself:";
+  $("direct-connect").hidden = true;
+  arrived("direct", "The assistant did not finish. This page can ask the pharmacies itself.", "Show how");
+}
+
 async function askWithoutAi() {
+  const missing = !chat.keyless() && chat.ready();
+  if (missing) return note(missing);
+  hideNews();
   offerDirect(false);
   $("ask").focus();
   note("Asking the three pharmacies…");

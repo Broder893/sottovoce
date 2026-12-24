@@ -21,7 +21,7 @@ const config = JSON.parse(await file(`../../sites/sottovoce/${NAME}.network.json
 const manifest = JSON.parse(await file("../../sites/sottovoce/agent-manifest.json"));
 const network = new AgentNetwork(config, NAME);
 const SHOPS = PHARMACIES.map((p) => p.id);
-const SEARCH = "Please answer the sealed search that comes with this request, and tell me today's opening hours.";
+const SEARCH = "Please answer the sealed search that comes with this request.";
 const RESERVE = "Please reserve the sealed item that comes with this request. The visitor will check it in your window.";
 const LINE = "OM-7K2F9Q · Old Mill Chemist · collect by Wed 23 Dec, 11:00 GMT";
 const ENDS = "2099-12-23T11:00:00.000Z";
@@ -213,7 +213,8 @@ test("a question with a time: the page plans one stop, and the model only reads 
     reply.slyData[`sealed_answer_${id}`].times = { open: [[now - 3_600_000, now + 40 * 3_600_000]], holdMs: 7_200_000, tomorrow: null };
     return reply;
   };
-  const turn = await send(page, "Tomorrow after 09:00, where can I collect both in one stop?", [{ tool: "website_seal_search" }, askAll, { tool: "website_open_answers" }, { tool: "website_plan_visit", arguments: { day: "tomorrow", after: "09:00" } }, { text: "Old Mill Chemist has both." }], { partner });
+  const turn = await send(page, "Tomorrow after 09:00, where can I collect both in one stop?", [{ tool: "website_seal_search" }, { tool: "website_plan_visit" }, askAll, { tool: "website_plan_visit", arguments: { day: "tomorrow", after: "09:00" } }, { text: "Old Mill Chemist has both." }], { partner });
+  assert.match(lastResult(turn, 2).result.reason, /no pharmacy was asked/, "too early");
   const { status, result } = lastResult(turn, 4);
   assert.deepEqual([status, result.oneStop, result.stops[0].pharmacy, result.stops[0].items], ["succeeded", true, "Old Mill Chemist", [1, 2]]);
   assert.match(result.stops[0].arrive, / 09:00 /);
