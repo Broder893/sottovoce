@@ -27,6 +27,9 @@ h1, h2 { margin: 0; text-wrap: balance; }
 h2 { font-size: clamp(1.55rem, 2.6vw, 2.1rem); font-weight: 700; line-height: 1.2; }
 p { margin: 0; }
 a { color: var(--primary); text-underline-offset: 3px; }
+/* Easy to tap: taller than the text, and the margin keeps the layout as it was. */
+a[href^="tel:"] { padding-block: 4px; margin-block: -4px; }
+@media (pointer: coarse), (max-width: 560px) { a[href^="tel:"] { padding-block: 10px; margin-block: -10px; } }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .demo { padding: 7px var(--edge); background: #fff; text-align: center; font-size: 14px; }
 
@@ -107,3 +110,4 @@ footer p + p { max-width: 46em; margin: 8px auto 0; }
 /* The reservation window (bridge/reserve-window.css) */
 .reserve-window .rw-head { justify-content: center; background: var(--deep); border-bottom: 4px solid var(--brass); color: #fff; }
 .reserve-window .rw-label { outline: 1px solid var(--primary); outline-offset: -7px; border: 0; padding: 22px 26px; }
+@media (max-width: 480px) { .reserve-window .rw-label { padding: 16px 20px; } }
