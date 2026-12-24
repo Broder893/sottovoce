@@ -152,9 +152,9 @@ class ReserveWindow {
           ["Where", SHOP.address, detail(openState(now, SHOP).text)],
         ])),
       el("ul", { className: "rw-next" },
+        el("li", { textContent: `You have ${span(this.endsAt - now)} to decide. After that this window closes, and nothing is reserved.` }),
         el("li", { textContent: "Bring your prescription. The pharmacist checks it at the counter." }),
-        el("li", { textContent: "Your Sottovoce page gets a code. The AI gets only the time." }),
-        el("li", { textContent: `You have ${span(this.endsAt - now)} to decide. After that this window closes, and nothing is reserved.` })),
+        el("li", { textContent: "Your Sottovoce page gets a code. The AI gets only the time." })),
       el("div", { className: "rw-buttons" }, this.problem, timeLeft, this.confirmButton, this.cancelButton),
     );
   }

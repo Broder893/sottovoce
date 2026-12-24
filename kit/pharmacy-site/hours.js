@@ -10,6 +10,8 @@ const MINUTE = 60_000;
 const DAY = 1440; // minutes
 const LOOK_AHEAD = 60; // days
 const HOLD_MS = 120 * MINUTE; // of opening time
+const VISIT_MS = 3 * DAY * MINUTE; // how far ahead a visit is planned
+const VISIT_PERIODS = 12; // and in how many opening periods at most
 
 const minutesOf = (text) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3));
 const clock = (minutes) =>
@@ -110,6 +112,19 @@ export function collection(when, now, shop) {
     left -= to - start;
   }
   return null;
+}
+
+/**
+ * What a page needs to plan a visit, in ms: the opening periods from now on, in order, of which
+ * the first may have begun already, how long a hold lasts, and collection() for tomorrow's items.
+ */
+export function visitTimes(now, shop) {
+  const open = [];
+  for (const { from, to } of openings(now, shop)) {
+    if (from > now + VISIT_MS || open.length === VISIT_PERIODS) break;
+    open.push([from, to]);
+  }
+  return { open, holdMs: HOLD_MS, tomorrow: collection("tomorrow", now, shop) };
 }
 
 /** The week from Monday, with today marked. */

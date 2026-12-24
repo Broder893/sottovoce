@@ -2,7 +2,7 @@
 // The clock changes used here: 28 March 2027 at 01:00 GMT, 31 October 2027 at 02:00 BST.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { collection, dateAndTime, hourNow, openState, shortTime, week } from "../pharmacy-site/hours.js";
+import { collection, dateAndTime, hourNow, openState, shortTime, visitTimes, week } from "../pharmacy-site/hours.js";
 
 const day = [["09:00", "13:00"], ["14:00", "17:30"]];
 const DAYTIME = { timeZone: "Europe/London", hours: { mon: day, tue: day, wed: day, thu: day, fri: day, sat: [["09:00", "13:00"]], sun: [] } };
@@ -157,6 +157,47 @@ test("every seventh minute of three weeks, at every pharmacy, against a count of
       }
     }
   }
+});
+
+/** The opening periods for planning a visit, such as "2027-01-15T09:00Z 13:00Z". */
+const periods = (utc, shop) =>
+  visitTimes(Date.parse(utc), shop).open.map((period) => period.map((at) => new Date(at).toISOString().replace(":00.000Z", "Z")).join(" "));
+
+test("times for planning a visit: from the period that is on, for 3 days, with Sunday closed", () => {
+  const now = Date.parse("2027-01-15T10:07:30.250Z"); // a Friday
+  assert.deepEqual(periods("2027-01-15T10:07:30.250Z", DAYTIME), [
+    "2027-01-15T09:00Z 2027-01-15T13:00Z", "2027-01-15T14:00Z 2027-01-15T17:30Z",
+    "2027-01-16T09:00Z 2027-01-16T13:00Z", "2027-01-18T09:00Z 2027-01-18T13:00Z",
+  ]);
+  assert.equal(periods("2027-01-15T13:00Z", DAYTIME)[0], "2027-01-15T14:00Z 2027-01-15T17:30Z", "not one that has just ended");
+  const times = visitTimes(now, DAYTIME);
+  assert.deepEqual(Object.keys(times), ["open", "holdMs", "tomorrow"]);
+  assert.equal(times.holdMs, 7_200_000);
+  assert.deepEqual(times.tomorrow, { from: Date.parse("2027-01-16T09:00Z"), until: Date.parse("2027-01-16T11:00Z") });
+  for (const at of [...times.open.flat(), ...Object.values(times.tomorrow)]) assert.ok(Number.isInteger(at));
+});
+
+test("times for planning a visit: a period that runs past midnight is one period", () => {
+  assert.deepEqual(periods("2027-01-16T01:00Z", LATE), [ // still on Friday's hours
+    "2027-01-15T14:00Z 2027-01-16T02:30Z", "2027-01-16T14:00Z 2027-01-17T02:30Z",
+    "2027-01-17T16:00Z 2027-01-18T00:00Z", "2027-01-18T16:00Z 2027-01-19T00:00Z",
+  ]);
+});
+
+test("times for planning a visit across the clock changes", () => {
+  assert.deepEqual(periods("2027-03-27T12:00Z", DAYTIME), [
+    "2027-03-27T09:00Z 2027-03-27T13:00Z", "2027-03-29T08:00Z 2027-03-29T12:00Z",
+    "2027-03-29T13:00Z 2027-03-29T16:30Z", "2027-03-30T08:00Z 2027-03-30T12:00Z",
+  ]);
+  assert.deepEqual(periods("2027-03-27T20:00Z", LATE).slice(0, 2), ["2027-03-27T14:00Z 2027-03-28T01:30Z", "2027-03-28T15:00Z 2027-03-28T23:00Z"]);
+  assert.deepEqual(periods("2027-10-30T20:00Z", LATE).slice(0, 2), ["2027-10-30T13:00Z 2027-10-31T02:30Z", "2027-10-31T16:00Z 2027-11-01T00:00Z"]);
+});
+
+test("times for planning a visit: at most 12 periods", () => {
+  const often = Array.from({ length: 6 }, (_, i) => [`${10 + i}:00`, `${10 + i}:30`]);
+  const { open } = visitTimes(Date.parse("2027-01-11T00:00Z"), { ...DAYTIME, hours: { mon: often, tue: often, wed: often } });
+  assert.equal(open.length, 12);
+  assert.equal(open.at(-1)[1], Date.parse("2027-01-12T15:30Z"));
 });
 
 test("a shop that never opens holds nothing", () => {

@@ -200,5 +200,9 @@ export async function openLetter(letter, { publicKey, privateKey }, shop) {
   }
   const length = new DataView(plain.buffer).getUint16(0);
   if (length > LETTER_BYTES - 2) throw new TypeError("Bad sealed data.");
-  return JSON.parse(new TextDecoder().decode(plain.subarray(2, 2 + length)));
+  try {
+    return JSON.parse(new TextDecoder().decode(plain.subarray(2, 2 + length)));
+  } catch {
+    throw new TypeError("Bad sealed data."); // anyone can seal anything to a public key
+  }
 }

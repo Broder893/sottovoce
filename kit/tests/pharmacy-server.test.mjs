@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { PharmacyServer } from "../pharmacy-server.js";
+import { MAX_COUNTS, PharmacyServer } from "../pharmacy-server.js";
 import { openAnswer, sealLetter, sealSearch } from "../sealed-search.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -111,7 +111,8 @@ test("a change since the patient looked is refused, not swapped", async () => {
 test("unreadable requests get 400 and hold nothing", async () => {
   const shop = open();
   const good = await shop.letter("methylphenidate-18");
-  const bodies = ["", "not json", "null", "[]", { v: 1, points: [] }, { ...good, from: 7 }, await shop.letter("methylphenidate-18", "lantern"), await shop.letter("not-a-medicine")];
+  const bodies = ["", "not json", "null", "[]", { v: 1, points: [] }, { ...good, from: 7 }, await shop.letter("methylphenidate-18", "lantern"), await shop.letter("not-a-medicine"),
+    await sealLetter(undefined, await shop.key(), "old_mill")]; // sealed to us, with no JSON inside
   for (const path of ["/api/answer", "/api/open", "/api/reserve"]) {
     for (const body of bodies) {
       const wrapped = path === "/api/reserve" && typeof body === "object" ? { letter: body, when: "now" } : body;
@@ -156,6 +157,75 @@ test("the limit survives a restart, and one IPv6 connection is one visitor", asy
   assert.equal((await ask("::ffff:203.0.113.8")).status, 400);
 });
 
+test("a full list of visitors refuses only newcomers, and starts again with the next window", async () => {
+  const shop = open();
+  const ask = async (client) => (await shop.post("/api/answer", "{}", { client })).status;
+  assert.equal(await ask("a"), 400);
+  const visitors = await shop.storage.get("visitors");
+  for (let i = 1; i < MAX_COUNTS; i += 1) visitors.counts[String(i).padStart(16, "x")] = 1;
+  await shop.storage.put("visitors", visitors);
+  assert.equal(await ask("b"), 429);
+  assert.equal(await ask("a"), 400);
+  const stored = await shop.storage.get("visitors");
+  assert.equal(Object.keys(stored.counts).length, MAX_COUNTS);
+  assert.ok(JSON.stringify(stored).length < 128 * 1024, "the strictest limit Cloudflare has for one value");
+  shop.clock.time += 600_000;
+  assert.equal(await ask("b"), 400);
+});
+
+test("one visitor holds at most 3 packs, others are not affected", async () => {
+  const shop = open();
+  const reserve = async (letter, when, client) => (await shop.post("/api/reserve", { letter, when }, { client })).body;
+  const letters = [];
+  for (let i = 0; i < 5; i += 1) letters.push(await shop.letter("methylphenidate-18"));
+  const first = await reserve(letters[0], "now", "2001:db8:0:7::1");
+  for (const i of [1, 2]) assert.equal((await reserve(letters[i], "tomorrow", `2001:db8:0:7::${i + 1}`)).ok, true);
+  const refused = await reserve(letters[3], "tomorrow", "2001:db8:0:7::4");
+  assert.equal(refused.ok, false);
+  assert.match(refused.reason, /already 3 reservations/);
+  assert.doesNotMatch(refused.reason, /methylphenidate/i);
+  assert.deepEqual(await reserve(letters[0], "now", "2001:db8:0:7::1"), first, "a letter that has a hold keeps its code");
+  assert.equal((await reserve(letters[4], "tomorrow", "2001:db8:0:8::1")).ok, true);
+  assert.doesNotMatch(JSON.stringify([...shop.storage.map]), /2001|db8/);
+  shop.clock.time += 120 * MINUTE; // the first one ends
+  assert.equal((await reserve(letters[3], "now", "2001:db8:0:7::4")).ok, true);
+  assert.equal((await reserve(await shop.letter("methylphenidate-18"), "tomorrow", "2001:db8:0:7::4")).ok, false);
+});
+
+test("holds that ended are deleted at their time, and the salt with the last one", async () => {
+  const alarms = [];
+  const storage = { ...memory(), setAlarm: async (time) => void alarms.push(time) };
+  const shop = open({ storage });
+  const start = shop.clock.time;
+  const wake = async () => {
+    const time = alarms.at(-1);
+    alarms.length = 0;
+    shop.clock.time = time;
+    await shop.server.forgetExpired();
+    return time;
+  };
+  await shop.post("/api/reserve", { letter: await shop.letter("methylphenidate-18"), when: "now" });
+  await shop.post("/api/reserve", { letter: await shop.letter("methylphenidate-18"), when: "tomorrow" });
+  assert.equal(await wake(), start + 10 * MINUTE, "first the counts");
+  assert.equal(storage.map.has("visitors"), false);
+  assert.equal(storage.map.get("holds").length, 2);
+  assert.equal(await wake(), start + 120 * MINUTE, "then the first hold");
+  assert.deepEqual(storage.map.get("holds").map((h) => h.when), ["tomorrow"]);
+  assert.equal(await wake(), Date.parse("2027-01-12T11:00Z"), "then the last");
+  assert.deepEqual([...storage.map.keys()], ["keys"]);
+  assert.deepEqual(alarms, [], "nothing is left to forget");
+});
+
+test("a new visitors window does not put off the end of a hold", async () => {
+  const alarms = [];
+  const shop = open({ storage: { ...memory(), setAlarm: async (time) => void alarms.push(time) } });
+  await shop.post("/api/reserve", { letter: await shop.letter("semaglutide-1"), when: "now" });
+  const end = shop.clock.time + 120 * MINUTE;
+  shop.clock.time = end - MINUTE;
+  await shop.post("/api/answer", "{}");
+  assert.equal(alarms.at(-1), end);
+});
+
 test("no address is stored, and the counts go after 10 minutes", async () => {
   const alarms = [];
   const storage = { ...memory(), setAlarm: async (time) => void alarms.push(time) };
@@ -164,10 +234,10 @@ test("no address is stored, and the counts go after 10 minutes", async () => {
   assert.ok(storage.map.has("visitors"));
   assert.doesNotMatch(JSON.stringify([...storage.map]), /203\.0/);
   assert.deepEqual(alarms, [shop.clock.time + 600_000]);
-  await shop.server.forgetVisitors();
+  await shop.server.forgetExpired();
   assert.ok(storage.map.has("visitors"), "not before its time");
   [shop.clock.time] = alarms;
-  await shop.server.forgetVisitors();
+  await shop.server.forgetExpired();
   assert.equal(storage.map.has("visitors"), false);
 });
 
@@ -186,12 +256,16 @@ test("the key survives a restart, and only the public half leaves", async () => 
 test("the Cloudflare entry of each pharmacy routes files and /api/", async () => {
   for (const name of ["old_mill", "harbour_street", "lantern"]) {
     const { default: worker, Counter } = await import(`../../servers/${name}/worker.js`);
-    const counter = new Counter({ storage: memory() });
+    const storage = memory();
+    const counter = new Counter({ storage });
     const env = { ASSETS: { fetch: async () => new Response("page") }, COUNTER: { idFromName: (n) => n, get: () => counter } };
     assert.equal(await (await worker.fetch(new Request(`${HERE}/`), env)).text(), "page");
     const { request } = await sealSearch([], name);
     const answer = await worker.fetch(new Request(`${HERE}/api/answer`, { method: "POST", headers: { Origin: HERE }, body: JSON.stringify(request) }), env);
     assert.ok((await answer.json()).publicKey);
+    await storage.put("holds", [{ until: 0 }]);
+    await counter.alarm();
+    assert.equal(storage.map.has("holds"), false);
   }
 });
 

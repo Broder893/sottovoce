@@ -69,6 +69,7 @@ test("a letter opens only at its own shop, unchanged", async () => {
   const flipped = letter.sealed[0] === "A" ? "B" : "A";
   await assert.rejects(openLetter({ ...letter, sealed: flipped + letter.sealed.slice(1) }, shop, "old_mill"), TypeError);
   assert.equal(JSON.stringify(letter).length, JSON.stringify(await sealLetter({ item: "x" }, shop.publicKey, "old_mill")).length);
+  await assert.rejects(openLetter(await sealLetter(undefined, shop.publicKey, "old_mill"), shop, "old_mill"), TypeError, "no JSON inside");
   await assert.rejects(sealLetter({ item: "x".repeat(600) }, shop.publicKey, "old_mill"), RangeError);
 });
 

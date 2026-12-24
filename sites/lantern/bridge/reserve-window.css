@@ -41,7 +41,11 @@
 
 @media (max-width: 480px) {
   .rw-head, .rw-main, .rw-foot { padding-inline: 18px; }
-  .rw-facts > div { display: block; }
+  /* Closer together, so that the time to decide starts above the buttons. */
+  .rw-main { padding-top: 14px; }
+  .rw-main > * { margin-bottom: 10px; }
+  .rw-facts { margin-top: 10px; }
+  .rw-facts > div { display: block; padding: 4px 0; }
   /* Always in view, with what went wrong and the time left, because that time is limited. */
   .rw-buttons { position: sticky; bottom: 0; gap: 10px; padding: 10px 0; background: var(--paper); }
   .rw-button { flex: 1 1 auto; padding-inline: 12px; }

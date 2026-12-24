@@ -2,6 +2,7 @@
 // #assistant-status, and works the same when this fails.
 const SLOTS = ["header", "chat", "agents", "settings"];
 const GREETING = "Hello. Ask me about opening hours, services, our address or phone number. Please leave medicine names out of this chat.";
+const NO_KEY = "I can tell you our hours, services, address and phone number once you add an AI provider key under AI model settings.";
 
 const status = document.querySelector("#assistant-status");
 const root = document.querySelector("#agent-app");
@@ -17,8 +18,8 @@ try {
   const needsKey = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
   status.textContent = needsKey ? "To chat, add a key for your AI provider under AI model settings." : "Ready. Ask about hours, services, address or phone.";
   const first = root.querySelector(".ns-msg.bot");
-  if (first && !needsKey) first.textContent = GREETING;
-  // The runtime opens its settings when there is no key. They are long, and its first message points to them.
+  if (first) first.textContent = needsKey ? NO_KEY : GREETING;
+  // The runtime opens its settings when there is no key. They are long, and the first message points to them.
   const settings = root.querySelector(".ns-settings");
   if (settings) settings.open = false;
   root.querySelector(".ns-settings-body")?.append(root.querySelector("#ns-devtoggle"));

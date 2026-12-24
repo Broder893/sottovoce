@@ -14,7 +14,7 @@ import { StubElement } from "../../.claude/skills/agentify-website/templates/tes
 const site = new URL(`../../sites/${process.env.PHARMACY ?? "old_mill"}/`, import.meta.url);
 const load = (path) => import(new URL(path, site));
 const { SHOP } = await load("shop.js");
-const { collection, openState, shortTime } = await load("hours.js");
+const { collection, openState, shortTime, visitTimes } = await load("hours.js");
 const { registerActions: registerBridgeActions } = await load("bridge/bridge-actions.js");
 const { registerActions: registerPageActions } = await load("site-actions.js");
 const { ActionRegistry } = await load("runtime/actions.js");
@@ -157,6 +157,8 @@ test("a sealed search comes back sealed, and only its owner can open it", async 
   assert.equal(answer.hours, openState(Date.now(), SHOP).text);
   assert.match(answer.hours, /^(Open until|Closed, opens) .*\d\d:\d\d GMT$/);
   assert.ok(answer.hours.length <= 80);
+  assert.deepEqual(answer.times, visitTimes(Date.now(), SHOP));
+  assert.deepEqual(Object.keys(receipt.result), ["ok", "note"], "the model reads no times");
 });
 
 test("a search that is missing, unreadable, over the limit or unanswered is refused in words", async (t) => {
@@ -213,6 +215,8 @@ test("reserve: an item for tomorrow says so, and the window goes back after a mi
 test("reserve: the window ends before the runtime's 180 seconds, whatever the visitor does", async () => {
   let receipt = call("reserve_sealed_item", await sealedFor(NOW.id));
   await see("You have 2.5 minutes to decide.");
+  // The first line, because on a phone the buttons cover the end of the list.
+  assert.match(walk(document.body).find((n) => n.tag === "li").textContent, /^You have 2\.5 minutes/);
   mock.timers.tick(130 * SECOND - 1);
   assert.ok(!shown().includes("left to decide"));
   mock.timers.tick(1);
@@ -429,6 +433,8 @@ test("counter: called by another site, it answers a sealed search it cannot read
   );
   assert.match(JSON.stringify(model.toolResults(1)), /on its way/);
   assert.ok(!JSON.stringify(model.calls).includes(request.points[0]), "no model sees the sealed search");
+  const { times } = slyData[ANSWER];
+  for (const value of ["holdMs", times.open[0][0], times.tomorrow.from]) assert.ok(!JSON.stringify(model.calls).includes(value), "or the times");
   assert.deepEqual(await openAnswer(slyData[ANSWER], state), [`have:${NOW.id}`]);
 });
 

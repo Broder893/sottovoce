@@ -32,6 +32,9 @@ h1 { font-size: clamp(3.3rem, 7.6vw, 6.4rem); font-weight: 700; line-height: .95
 h2 { font-size: clamp(1.7rem, 2.8vw, 2.3rem); font-weight: 600; line-height: 1.15; }
 p { margin: 0; }
 a { color: var(--lamp); text-underline-offset: 4px; }
+/* Easy to tap: taller than the text, and the margin keeps the layout as it was. */
+a[href^="tel:"] { padding-block: 4px; margin-block: -4px; }
+@media (pointer: coarse), (max-width: 560px) { a[href^="tel:"] { padding-block: 13px; margin-block: -13px; } }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .demo { padding: 8px var(--edge); background: #08121a; color: var(--muted); font-size: 15px; }
 
