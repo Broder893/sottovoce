@@ -293,6 +293,13 @@ export function offerAfterFailure() {
   arrived("direct", "The assistant did not finish. This page can ask the pharmacies itself.", "Show how");
 }
 
+/** The assistant ran out of time, or failed, but pharmacies had answered: the page opened that itself. */
+export function showAfterFailure() {
+  const rows = search.results();
+  if (!rows?.some((r) => r.answered)) return offerAfterFailure();
+  arrived("results", `The assistant did not finish, but the answers are here. ${resultsText(search.list.map((m) => m.item), rows)}`, "Show them");
+}
+
 async function askWithoutAi() {
   const missing = !chat.keyless() && chat.ready();
   if (missing) return note(missing);

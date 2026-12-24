@@ -1,7 +1,7 @@
 // Follows the runtime's trace: who asks the model, which pharmacy is contacted, what it hands
 // back, and when a message ends.
 import { replaceNames } from "./names.js";
-import { clearNews, offerAfterFailure } from "./panel.js";
+import { clearNews, offerAfterFailure, showAfterFailure } from "./panel.js";
 import { findPharmacy, pharmacyAt } from "./pharmacies.js";
 import { search } from "./search.js";
 
@@ -75,8 +75,31 @@ function oneAtATime(engine) {
   };
 }
 
+/**
+ * What each pharmacy's agent handed back in this message, sealed. The runtime passes it to the
+ * agents, but when they run out of time it is dropped, though the pharmacies had answered.
+ * Only a pharmacy's own answer is kept. Returns the answers, and empties them when asked.
+ */
+function keepAnswers(engine) {
+  const resolve = engine.resolveRemote.bind(engine);
+  let answers = {};
+  engine.resolveRemote = async (ref, ...rest) => {
+    const session = await resolve(ref, ...rest);
+    const pharmacy = pharmacyAt(new URL(session.base).host);
+    if (!pharmacy) return session;
+    const [key, mine] = [`sealed_answer_${pharmacy.id}`, answers];
+    return Object.create(session, { invoke: { value: async (...args) => {
+      const back = await session.invoke(...args);
+      if (back.slyData?.[key]) mine[key] = back.slyData[key];
+      return back;
+    } } });
+  };
+  return { all: () => answers, clear: () => (answers = {}) };
+}
+
 export function follow(engine, trace, log) {
   oneAtATime(engine);
+  const answers = keepAnswers(engine);
   const visitor = visitorTime(engine);
   const asked = (event, start) => {
     const pharmacy = pharmacyAt(event.peerOrigin);
@@ -86,14 +109,18 @@ export function follow(engine, trace, log) {
     run(event, start) {
       if (start) {
         clearNews();
+        answers.clear();
         return search.beginMessage();
       }
       // If the model itself wrote a name, the barrier would stop every later message.
       for (const turn of engine.history) turn.content = replaceNames(turn.content, () => "[name removed]");
       const failed = event.status === "error";
       const unanswered = failed && search.unanswered;
+      // Before the message ends, because its one-time secrets go with it.
+      const opening = unanswered && Object.keys(answers.all()).length > 0 && search.open(answers.all());
       search.endMessage(engine.slyData, failed);
-      if (unanswered) offerAfterFailure();
+      if (opening) opening.then(showAfterFailure);
+      else if (unanswered) offerAfterFailure();
     },
     model_call(event, start) {
       if (!start) return;

@@ -238,7 +238,7 @@ export class PrivateSearch extends EventTarget {
 
   /** Open the pharmacies' sealed answers. Only this page can: it has the one-time secrets. */
   async open(slyData = {}) {
-    const [{ asked, secrets }, picks] = [this.#message, this.#picks];
+    const [{ asked, direct, secrets }, picks] = [this.#message, this.#picks];
     if (!secrets) return refuse("There is no sealed search in this message. Seal the search and ask the pharmacies first.");
     this.#message.opened = this.#message.writers.size;
     const rows = await Promise.all(PHARMACIES.map(async ({ id }) => {
@@ -256,7 +256,8 @@ export class PrivateSearch extends EventTarget {
         return [id, { answered: false, asked: asked.has(id), at: this.#now() }]; // no answer, or not a readable one
       }
     }));
-    this.#direct = this.#message.direct;
+    if (picks !== this.#picks) return refuse("The list changed while the answers were being opened. Search again.");
+    this.#direct = direct;
     // A pharmacy left out this time keeps the answer it gave for the same list.
     this.#plan = null;
     this.#results = new Map(rows.map(([id, row]) => [id, (!row.asked && this.#results?.get(id)) || row]));

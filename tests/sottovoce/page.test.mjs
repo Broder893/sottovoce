@@ -18,7 +18,7 @@ const trace = new TraceBus();
 const clock = { calls: [], pause: () => clock.calls.push("pause"), resume: () => clock.calls.push("resume") };
 const composition = { clock, deadline: 0 };
 const action = { name: "reserve_sealed_item", timeoutMs: 180_000 };
-const turns = { streamTurn: (text) => engine.runTurn(text), runTurn: async (text) => text };
+const turns = { streamTurn: (text) => engine.runTurn(text), runTurn: async (text) => text, resolveRemote: async (base) => ({ base, invoke: async () => ({}) }) };
 const engine = { ...turns, history: [], slyData: {}, requestConsent: async () => "allow", actions: { entries: new Map([["a", action]]) } };
 follow(engine, trace, {});
 
@@ -190,5 +190,42 @@ test("when the assistant fails before any answer is open, the page offers to ask
   const run = trace.start("run");
   trace.fail(run, new Error("no search in it"));
   assert.equal(nodes.direct.hidden, true);
+  globalThis.document = before;
+});
+
+test("when the assistant runs out of time after pharmacies answered, the page shows their answers", async () => {
+  const before = globalThis.document;
+  const pharmacies = await openPharmacies(); // the tests above used up the searches a visitor gets
+  const nodes = {};
+  globalThis.document = { getElementById: (id) => (nodes[id] ??= { hidden: true, textContent: "", querySelector: () => null }) };
+  let given;
+  const page = { ...engine, ...turns, resolveRemote: async (base) => ({ base, invoke: async () => ({ result: {}, slyData: given[base] }) }) };
+  const bus = new TraceBus();
+  follow(page, bus, {});
+  const ask = async (change = () => {}) => {
+    const run = bus.start("run");
+    const { sly_data: { sealed_searches: searches } } = await search.seal();
+    const own = async (id) => ({ [`sealed_answer_${id}`]: await pharmacies.answer(id, searches) });
+    given = { "http://localhost:8082": await own("old_mill"), "http://localhost:8083": await own("lantern") };
+    change(given);
+    for (const [base, slyData] of Object.entries(given)) {
+      const peerOrigin = new URL(base).host;
+      bus.start("remote_call", { peerOrigin, requestPayload: { sly_data: { sealed_searches: {} } } });
+      await (await page.resolveRemote(base)).invoke();
+      bus.note("sly_data_accepted", { peerOrigin, keys: Object.keys(slyData) });
+    }
+    bus.fail(run, new Error("90 seconds"));
+    assert.equal(search.locked, false);
+    await new Promise((done) => setTimeout(done, 50));
+    return search.results().map((r) => (r.answered ? r.items[0].availability : r.asked ? "silent" : "not asked"));
+  };
+  search.remove(FOCUS);
+  search.add(FOCUS);
+  assert.deepEqual(await ask(), ["not asked", "now", "not_listed"]);
+  assert.match(nodes["panel-note"].textContent, /^The assistant did not finish, but the answers are here\. Results are in: item 1 at 1 pharmacy\./);
+  assert.equal(nodes.direct.hidden, true);
+  assert.equal(search.direct, false);
+  // One pharmacy also writes another's answer: the page shows neither as true.
+  assert.deepEqual(await ask((all) => (all["http://localhost:8083"].sealed_answer_old_mill = all["http://localhost:8082"].sealed_answer_old_mill)), ["not asked", "silent", "not_listed"]);
   globalThis.document = before;
 });
